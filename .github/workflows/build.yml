@@ -84,16 +84,31 @@ jobs:
           PREFIX=$BUILD_DIR/stage
           cmake --install "$BUILD_DIR" --prefix "$PREFIX"
 
+          # --- DEBUG: show what cmake --install actually placed under PREFIX ---
+          echo "=== Contents of install prefix: $PREFIX ==="
+          find "$PREFIX" -maxdepth 4 | sed 's|'"$PREFIX"'/||' || true
+          echo "=== Any .so files anywhere under PREFIX ==="
+          find "$PREFIX" -name '*.so*' | sed 's|'"$PREFIX"'/||' || true
+
           DEST=${{ github.workspace }}/root/usr/lib64/qt6/plugins/ksystemstats
           mkdir -p "$DEST"
+          # Match by suffix so we tolerate the lib-prefixed or bare Qt plugin name
+          # (kcoreaddons_add_plugin builds as ksystemstats_plugin_llamacpp.so on Linux).
           SO=$(find "$PREFIX" -name 'ksystemstats_plugin_llamacpp.so' -o -name 'libksystemstats_plugin_llamacpp.so' | head -n 1)
           if [ -z "$SO" ]; then
             echo "ERROR: plugin .so not found after cmake --install" >&2
             exit 1
           fi
+
+          echo "=== Staging .so into DEST ==="
+          ls -l "$DEST" || true
+
           install -m0755 "$SO" "$DEST/"
           install -m0644 "$BUILD_DIR/../metadata.json" "$DEST/"
           rm -rf "$PREFIX"
+
+          echo "=== Final DEST contents ==="
+          ls -l "$DEST"
 
       - name: Check for ksystemstats plugin
         run: |
