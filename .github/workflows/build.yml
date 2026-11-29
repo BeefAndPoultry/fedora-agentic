@@ -80,16 +80,34 @@ jobs:
           PREFIX=$(pwd)/stage
           cmake --install . --prefix "$PREFIX"
 
+          # Stage the plugin into the root overlay so KIWI bakes it into the image.
           DEST=root/usr/lib64/qt6/plugins/ksystemstats
           mkdir -p "$DEST"
           SO=$(find "$PREFIX" -name 'ksystemstats_plugin_llamacpp.so' -o -name 'libksystemstats_plugin_llamacpp.so' | head -n 1)
           if [ -z "$SO" ]; then
-            echo "ERROR: plugin .so not found after install" >&2
+            echo "ERROR: plugin .so not found after cmake --install" >&2
             exit 1
           fi
           install -m0755 "$SO" "$DEST/"
           install -m0644 ../metadata.json "$DEST/"
           rm -rf "$PREFIX"
+
+      - name: Check for ksystemstats plugin
+        run: |
+          # Fail fast if the overlay copy never materialised. This check runs
+          # BEFORE the ISO build so a bad plugin step aborts cheaply instead of
+          # after the expensive KIWI build, and it documents the exact path
+          # KIWI must merge into image-root.
+          DEST=root/usr/lib64/qt6/plugins/ksystemstats
+          if [ ! -f "$DEST/libksystemstats_plugin_llamacpp.so" ]; then
+            echo "ERROR: plugin .so did not land in overlay destination: $DEST" >&2
+            exit 1
+          fi
+          if [ ! -f "$DEST/metadata.json" ]; then
+            echo "ERROR: metadata.json did not land in overlay destination: $DEST" >&2
+            exit 1
+          fi
+          echo "OK: plugin staged in root overlay at $DEST"
 
       - name: Build Live ISO
         run: |
