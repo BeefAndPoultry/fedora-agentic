@@ -81,7 +81,7 @@ jobs:
           cmake --install . --prefix "$PREFIX"
 
           # Stage the plugin into the root overlay so KIWI bakes it into the image.
-          DEST=root/usr/lib64/qt6/plugins/ksystemstats
+          DEST=${{ github.workspace }}/root/usr/lib64/qt6/plugins/ksystemstats
           mkdir -p "$DEST"
           SO=$(find "$PREFIX" -name 'ksystemstats_plugin_llamacpp.so' -o -name 'libksystemstats_plugin_llamacpp.so' | head -n 1)
           if [ -z "$SO" ]; then
@@ -98,7 +98,7 @@ jobs:
           # BEFORE the ISO build so a bad plugin step aborts cheaply instead of
           # after the expensive KIWI build, and it documents the exact path
           # KIWI must merge into image-root.
-          DEST=root/usr/lib64/qt6/plugins/ksystemstats
+          DEST=${{ github.workspace }}/root/usr/lib64/qt6/plugins/ksystemstats
           if [ ! -f "$DEST/libksystemstats_plugin_llamacpp.so" ]; then
             echo "ERROR: plugin .so did not land in overlay destination: $DEST" >&2
             exit 1
