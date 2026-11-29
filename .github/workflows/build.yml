@@ -45,16 +45,14 @@ jobs:
         run: |
           dnf install -y kiwi kiwi-systemdeps distribution-gpg-keys git zip
 
-      - name: Build ksystemstats llama.cpp plugin
-        # Compile the native sensor plugin from source, then copy the .so +
-        # metadata.json into the image overlay so KIWI bakes them into the ISO.
-        # See plugins/ksystemstats-llamacpp/README.md and issue #41.
+      - name: Build ksystemstats llama.cpp plugin (compile)
+        # Compile the native sensor plugin from source. Build runs in
+        # plugins/ksystemstats-llamacpp/build/, a subdirectory of the checkout;
+        # CMake's VCS probe stops at the container mount boundary and bails out
+        # ("not a git repository"), so GIT_DISCOVERY_ACROSS_FILESYSTEM lets it
+        # cross filesystems and find the repo root.
         run: |
           set -euo pipefail
-          # Build runs in plugins/ksystemstats-llamacpp/build/, a subdirectory of
-          # the checkout. CMake's VCS probe stops at the container mount boundary
-          # and bails out ("not a git repository"); allow it to cross filesystems
-          # so git finds the repo root, eliminating those fatal messages.
           export GIT_DISCOVERY_ACROSS_FILESYSTEM=1
           # Install via CMake "Provides" specs (cmake(KF6CoreAddons), etc.) so we
           # are immune to KF6 dev-package name drift, e.g. kf6-kcoreaddons-devel
@@ -74,13 +72,18 @@ jobs:
           cmake .. -DCMAKE_BUILD_TYPE=Release
           cmake --build . -j
 
-          # The plugin target's *install* destination (KDEInstallDirs) is
-          # lib64/qt6/plugins/ksystemstats, but its location in the build tree is
-          # not reliable — so stage-install into a local prefix and copy from there.
-          PREFIX=$(pwd)/stage
-          cmake --install . --prefix "$PREFIX"
+      - name: Stage ksystemstats plugin into root overlay
+        # The plugin target's *install* destination (KDEInstallDirs) is
+        # lib64/qt6/plugins/ksystemstats, but its location in the build tree is
+        # not reliable — so stage-install into a local prefix and copy from there,
+        # placing the .so + metadata.json into the image overlay so KIWI bakes
+        # them into the ISO. See plugins/ksystemstats-llamacpp/README.md and #41.
+        run: |
+          set -euo pipefail
+          BUILD_DIR=$(pwd)/plugins/ksystemstats-llamacpp/build
+          PREFIX=$BUILD_DIR/stage
+          cmake --install "$BUILD_DIR" --prefix "$PREFIX"
 
-          # Stage the plugin into the root overlay so KIWI bakes it into the image.
           DEST=${{ github.workspace }}/root/usr/lib64/qt6/plugins/ksystemstats
           mkdir -p "$DEST"
           SO=$(find "$PREFIX" -name 'ksystemstats_plugin_llamacpp.so' -o -name 'libksystemstats_plugin_llamacpp.so' | head -n 1)
@@ -89,7 +92,7 @@ jobs:
             exit 1
           fi
           install -m0755 "$SO" "$DEST/"
-          install -m0644 ../metadata.json "$DEST/"
+          install -m0644 "$BUILD_DIR/../metadata.json" "$DEST/"
           rm -rf "$PREFIX"
 
       - name: Check for ksystemstats plugin
@@ -213,18 +216,25 @@ jobs:
           fi
           echo "SUCCESS: ksystemstats llama.cpp plugin present in image root and ISO"
 
+      - name: Extract boot images from ISO (UEFI)
+        # Pull the vmlinuz/initrd pair so QEMU can boot them directly in kernel
+        # mode, and confirm the ISO is reachable. Runs before the long QEMU
+        # invocation so a bad/missing ISO fails fast.
+        run: |
+          set -euo pipefail
+          ISO_FILE=$(find ./outdir -name "*.iso" | head -n 1)
+          mkdir -p /tmp/isoboot
+          osirrox -indev "$ISO_FILE" \
+            -extract /boot/x86_64/loader/linux /tmp/isoboot/vmlinuz \
+            -extract /boot/x86_64/loader/initrd /tmp/isoboot/initrd.img
+          echo "Extracted boot images from $ISO_FILE"
+
       - name: Test boot ISO in QEMU (UEFI)
         run: |
           set -euo pipefail
           dnf install -y qemu-system-x86-core edk2-ovmf xorriso
 
           ISO_FILE=$(find ./outdir -name "*.iso" | head -n 1)
-          mkdir -p /tmp/isoboot
-
-          osirrox -indev "$ISO_FILE" \
-            -extract /boot/x86_64/loader/linux /tmp/isoboot/vmlinuz \
-            -extract /boot/x86_64/loader/initrd /tmp/isoboot/initrd.img
-
           VOLID=$(blkid -s LABEL -o value "$ISO_FILE")
           echo "Testing ISO: $ISO_FILE (VOLID=$VOLID)"
 
