@@ -117,7 +117,7 @@ jobs:
           # after the expensive KIWI build, and it documents the exact path
           # KIWI must merge into image-root.
           DEST=${{ github.workspace }}/root/usr/lib64/qt6/plugins/ksystemstats
-          if [ ! -f "$DEST/libksystemstats_plugin_llamacpp.so" ]; then
+          if [ ! -f "$DEST/ksystemstats_plugin_llamacpp.so" ]; then
             echo "ERROR: plugin .so did not land in overlay destination: $DEST" >&2
             exit 1
           fi
@@ -213,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           IMAGE_ROOT=$(realpath ./outdir-build/build/image-root)
-          SO="$IMAGE_ROOT/usr/lib64/qt6/plugins/ksystemstats/libksystemstats_plugin_llamacpp.so"
+          SO="$IMAGE_ROOT/usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_llamacpp.so"
           if [ ! -f "$SO" ]; then
             echo "ERROR: ksystemstats llama.cpp plugin .so not in image root: $SO" >&2
             exit 1
@@ -225,7 +225,7 @@ jobs:
             echo "ERROR: could not extract ksystemstats dir from $ISO_FILE" >&2
             exit 1
           }
-          if [ ! -f /tmp/ksplugin-mount/libksystemstats_plugin_llamacpp.so ]; then
+          if [ ! -f /tmp/ksplugin-mount/ksystemstats_plugin_llamacpp.so ]; then
             echo "ERROR: .so missing inside ISO: $ISO_FILE" >&2
             exit 1
           fi
