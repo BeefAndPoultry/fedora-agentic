@@ -6,6 +6,9 @@ After=network-online.target local-fs.target dbus.service
 # Don't run in the live environment
 ConditionKernelCommandLine=!rd.live.image
 
+[Install]
+WantedBy=multi-user.target
+
 [Service]
 Type=oneshot
 ExecStart=/usr/local/libexec/agentic-firstboot.sh

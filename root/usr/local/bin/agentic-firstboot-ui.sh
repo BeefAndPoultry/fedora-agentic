@@ -39,6 +39,8 @@ command -v zenity >/dev/null 2>&1 || exit 0
         sleep 0.5
     done
 
+    /usr/local/libexec/create-shortcuts.sh ~/Desktop || true
+
     echo "100"
     echo "# Setup complete!"
 ) | zenity --progress \
@@ -48,5 +50,3 @@ command -v zenity >/dev/null 2>&1 || exit 0
     --ok-label="OK" \
     --percentage=0 \
     --width=420 || true
-
-/usr/local/libexec/create-shortcuts.sh ~/Desktop || true
