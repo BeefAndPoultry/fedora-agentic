@@ -4,6 +4,8 @@
 #include <KPluginFactory>
 
 #include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -25,6 +27,32 @@
 namespace KSysGuard
 {
     using SensorObjectImpl = SensorObject;
+}
+
+// Opt-in debug logging. When LLAMA_SENSOR_DEBUG is set to any non-empty value,
+// every notable event is appended to ${TMPDIR:-/tmp}/ksystemstats-llamacpp-debug.log
+// with a timestamp. This never runs in production: callers check debugLogEnabled()
+// first, so when the variable is unset no file handle is opened and no I/O happens.
+static bool debugLogEnabled()
+{
+    return !qEnvironmentVariable("LLAMA_SENSOR_DEBUG").isEmpty();
+}
+
+static void debugLog(const QString &msg)
+{
+    if (!debugLogEnabled()) {
+        return;
+    }
+
+    const QString dir = qEnvironmentVariable("TMPDIR", QStringLiteral("/tmp"));
+    const QString path = QDir(dir).absoluteFilePath(QStringLiteral("ksystemstats-llamacpp-debug.log"));
+    QFile log(path);
+    if (!log.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+        return;
+    }
+    QTextStream out(&log);
+    const QString ts = QDateTime::currentDateTime().toString(Qt::ISODateWithMs);
+    out << ts << " " << msg << Qt::endl;
 }
 
 LlamaPlugin::LlamaPlugin(QObject *parent, const QVariantList &args)
@@ -133,12 +161,20 @@ void LlamaPlugin::loadServerConfig()
 
     if (const QString envKey = qEnvironmentVariable("LLAMA_API_KEY"); !envKey.isEmpty()) {
         m_apiKey = envKey;
+        debugLog(QString("API key resolved from environment variable"));
     } else {
         QFile keyFile(QStringLiteral("/etc/llama-cpp/apikey"));
         if (keyFile.open(QIODevice::ReadOnly)) {
             m_apiKey = QString::fromUtf8(keyFile.readAll()).trimmed();
+            debugLog(QString("API key resolved from /etc/llama-cpp/apikey"));
+        } else {
+            debugLog(QString("No API key found; running without authentication"));
         }
     }
+
+    debugLog(QString("Resolved server URL %1 key=%2")
+        .arg(m_baseUrl.toString())
+        .arg(m_apiKey.isEmpty() ? QStringLiteral("none") : QStringLiteral("set")));
 }
 
 QNetworkRequest LlamaPlugin::makeRequest(const QString &path, const QString &modelId) const
@@ -204,6 +240,9 @@ void LlamaPlugin::update()
         m_pollInFlight = false;
 
         if (reply->error() != QNetworkReply::NoError) {
+            debugLog(QString("/models request failed (%1 %2); showing Offline")
+                .arg(static_cast<int>(reply->error()))
+                .arg(reply->errorString()));
             m_activeModel->setValue(QStringLiteral("Offline"));
             m_busySlots->setValue(0);
             m_totalSlots->setValue(0);
@@ -224,6 +263,9 @@ void LlamaPlugin::update()
             models = root.value(QLatin1String("models")).toArray();
         }
 
+        debugLog(QString("/models returned %1 model entries")
+            .arg(models.size()));
+
         QString loadedModelId;
         for (const QJsonValue &entryVal : models) {
             const QJsonObject entry = entryVal.toObject();
@@ -235,10 +277,12 @@ void LlamaPlugin::update()
         }
 
         if (loadedModelId.isEmpty()) {
+            debugLog("No model in 'loaded' state; exposing idle sensors");
             resetIdleValues();
             return;
         }
 
+        debugLog(QString("Loaded model: %1").arg(loadedModelId));
         m_activeModel->setValue(loadedModelId);
         fetchSlots(loadedModelId);
     });
@@ -253,6 +297,7 @@ void LlamaPlugin::fetchSlots(const QString &modelId)
 
     QNetworkAccessManager nam;
     QNetworkReply *reply = nam.get(makeRequest(QStringLiteral("/slots"), modelId));
+    debugLog(QString("Fetching /slots for %1").arg(modelId));
     connect(reply, &QNetworkReply::finished, this, [this, reply, modelId]() {
         reply->deleteLater();
 
@@ -276,6 +321,8 @@ void LlamaPlugin::fetchSlots(const QString &modelId)
                     totalPast += qBound<qint64>(0, nPast, nCtx);
                 }
             }
+        } else {
+            debugLog(QString("/slots failed (%1 %2)").arg(static_cast<int>(reply->error())).arg(reply->errorString()));
         }
 
         QMutexLocker locker(&m_mutex);
@@ -284,6 +331,8 @@ void LlamaPlugin::fetchSlots(const QString &modelId)
         m_kvCachePercent->setValue(totalCtx > 0
             ? (static_cast<double>(totalPast) * 100.0 / static_cast<double>(totalCtx))
             : 0.0);
+        debugLog(QString("Slots: %1 total, %2 busy, KV cache %3%%")
+            .arg(total).arg(busy).arg(m_kvCachePercent->value(), 0, 'f', 1));
 
         fetchMetrics(modelId);
     });
@@ -302,6 +351,7 @@ void LlamaPlugin::fetchMetrics(const QString &modelId)
 
         QMutexLocker locker(&m_mutex);
         if (reply->error() != QNetworkReply::NoError) {
+            debugLog(QString("/metrics failed (%1 %2)").arg(static_cast<int>(reply->error())).arg(reply->errorString()));
             return;
         }
 
