@@ -207,30 +207,29 @@ jobs:
           done
 
       - name: Verify ksystemstats llama.cpp plugin shipped in image
-        # The native sensor plugin (.so + metadata.json) is built from source
-        # and copied into the root overlay, so confirm it reached both the build
-        # image-root AND the final ISO before this step runs.
         run: |
           set -euo pipefail
-          dnf install -y qemu-system-x86-core edk2-ovmf xorriso
           IMAGE_ROOT=$(realpath ./outdir-build/build/image-root)
           SO="$IMAGE_ROOT/usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_llamacpp.so"
-          if [ ! -f "$SO" ]; then
-            echo "ERROR: ksystemstats llama.cpp plugin .so not in image root: $SO" >&2
+          META="$IMAGE_ROOT/usr/lib64/qt6/plugins/ksystemstats/metadata.json"
+
+          if [ ! -f "$SO" ] || [ ! -f "$META" ]; then
+            echo "ERROR: ksystemstats llama.cpp plugin files missing in image root" >&2
             exit 1
           fi
+
           ISO_FILE=$(find ./outdir -name "*.iso" | head -n 1)
-          mkdir -p /tmp/ksplugin-mount
-          xorriso -indev "$ISO_FILE" -osirrox on -extract /usr/lib64/qt6/plugins/ksystemstats \
-            /tmp/ksplugin-mount || {
-            echo "ERROR: could not extract ksystemstats dir from $ISO_FILE" >&2
-            exit 1
-          }
-          if [ ! -f /tmp/ksplugin-mount/ksystemstats_plugin_llamacpp.so ]; then
-            echo "ERROR: .so missing inside ISO: $ISO_FILE" >&2
+          mkdir -p /tmp/ksplugin-iso
+          osirrox -indev "$ISO_FILE" -extract /LiveOS/squashfs.img /tmp/ksplugin-iso/squashfs.img
+
+          if ! unsquashfs -l /tmp/ksplugin-iso/squashfs.img | grep -q "usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_llamacpp.so"; then
+            echo "ERROR: .so missing inside squashfs.img in $ISO_FILE" >&2
+            rm -rf /tmp/ksplugin-iso
             exit 1
           fi
-          echo "SUCCESS: ksystemstats llama.cpp plugin present in image root and ISO"
+
+          rm -rf /tmp/ksplugin-iso
+          echo "SUCCESS: ksystemstats llama.cpp plugin present in image root and ISO squashfs"
 
       - name: Extract boot images from ISO (UEFI)
         # Pull the vmlinuz/initrd pair so QEMU can boot them directly in kernel
