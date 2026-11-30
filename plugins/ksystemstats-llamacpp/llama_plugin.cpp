@@ -326,14 +326,15 @@ void LlamaPlugin::fetchSlots(const QString &modelId)
         }
 
         QMutexLocker locker(&m_mutex);
+        const double kvCachePercent = totalCtx > 0
+            ? (static_cast<double>(totalPast) * 100.0 / static_cast<double>(totalCtx))
+            : 0.0;
         m_totalSlots->setValue(static_cast<double>(total));
         m_busySlots->setValue(static_cast<double>(busy));
-        m_kvCachePercent->setValue(totalCtx > 0
-            ? (static_cast<double>(totalPast) * 100.0 / static_cast<double>(totalCtx))
-            : 0.0);
+        m_kvCachePercent->setValue(kvCachePercent);
         debugLog(QString("Slots: %1 total, %2 busy, KV cache %3%%")
             .arg(total).arg(busy)
-                .arg(static_cast<double>(m_kvCachePercent->value()), 0, 'f', 1));
+                .arg(kvCachePercent, 0, 'f', 1));
 
         fetchMetrics(modelId);
     });
