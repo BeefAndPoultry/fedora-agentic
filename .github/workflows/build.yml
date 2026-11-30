@@ -222,14 +222,28 @@ jobs:
           mkdir -p /tmp/ksplugin-iso
           osirrox -indev "$ISO_FILE" -extract /LiveOS/squashfs.img /tmp/ksplugin-iso/squashfs.img
 
-          if ! unsquashfs -l /tmp/ksplugin-iso/squashfs.img | grep -q "usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_llamacpp.so"; then
-            echo "ERROR: .so missing inside squashfs.img in $ISO_FILE" >&2
-            rm -rf /tmp/ksplugin-iso
-            exit 1
+          TARGET="usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_llamacpp.so"
+          FS_TYPE=$(blkid -o value -s TYPE /tmp/ksplugin-iso/squashfs.img || true)
+          echo "Detected LiveOS image format: ${FS_TYPE:-unknown}"
+
+          if [ "$FS_TYPE" = "erofs" ]; then
+            fsck.erofs --extract=/tmp/ksplugin-iso/extracted /tmp/ksplugin-iso/squashfs.img >/dev/null 2>&1 || true
+            # Or list without extracting using dump.erofs / erofsfuse:
+            if ! dump.erofs --path="/$TARGET" /tmp/ksplugin-iso/squashfs.img >/dev/null 2>&1; then
+              echo "ERROR: $TARGET missing inside EROFS image in $ISO_FILE" >&2
+              rm -rf /tmp/ksplugin-iso
+              exit 1
+            fi
+          else
+            if ! unsquashfs -l /tmp/ksplugin-iso/squashfs.img | grep -q "$TARGET"; then
+              echo "ERROR: $TARGET missing inside SquashFS image in $ISO_FILE" >&2
+              rm -rf /tmp/ksplugin-iso
+              exit 1
+            fi
           fi
 
           rm -rf /tmp/ksplugin-iso
-          echo "SUCCESS: ksystemstats llama.cpp plugin present in image root and ISO squashfs"
+          echo "SUCCESS: ksystemstats llama.cpp plugin present in image root and ISO ($FS_TYPE)"
 
       - name: Extract boot images from ISO (UEFI)
         # Pull the vmlinuz/initrd pair so QEMU can boot them directly in kernel
