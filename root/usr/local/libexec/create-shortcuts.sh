@@ -118,18 +118,18 @@ Categories=Development;Utility;'
 
 # pi (read-only).
 IFS= read -r -d '' EXEC_CMD <<'EOF' || true
-sh -c 'mkdir -p "$HOME/.pi" && exec bwrap --ro-bind / / --bind "$HOME/.pi" "$HOME/.pi" --tmpfs "$HOME/.ssh" --tmpfs "$HOME/.gnupg" --dev /dev --proc /proc --tmpfs /tmp --unshare-pid --die-with-parent pi --exclude-tools write,edit'
+sh -c 'mkdir -p "$HOME/.pi" && install -d -m 700 "$HOME/.ssh" "$HOME/.gnupg" && exec bwrap --ro-bind / / --bind "$HOME/.pi" "$HOME/.pi" --tmpfs "$HOME/.ssh" --tmpfs "$HOME/.gnupg" --dev /dev --proc /proc --tmpfs /tmp --unshare-pid --die-with-parent pi --exclude-tools write,edit'
 EOF
 EXEC_CMD="${EXEC_CMD%$'\n'}"
 
-write_desktop "${DEST}/pi-readonly.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" '[Desktop Entry]
+write_desktop "${DEST}/pi-readonly.desktop" "$([ "${desktop_dir}" = true ] && echo yes || echo no)" "[Desktop Entry]
 Type=Application
 Name=pi (Read-Only)
 Comment=Run the pi coding agent in safe read-only mode
 Icon=utilities-terminal
 Exec=${EXEC_CMD}
 Terminal=true
-Categories=Development;Utility;'
+Categories=Development;Utility;"
 
 # sudo pi (pi with root privileges).
 write_desktop "${DEST}/sudo-pi.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" '[Desktop Entry]
@@ -140,6 +140,21 @@ Icon=utilities-terminal
 Exec=sudo pi
 Terminal=true
 Categories=System;Utility;'
+
+# pi (root read-only).
+IFS= read -r -d '' EXEC_CMD <<'EOF' || true
+sudo sh -c 'mkdir -p "/root/.pi" && exec bwrap --ro-bind / / --bind "/root/.pi" "/root/.pi" --dev /dev --proc /proc --tmpfs /tmp --unshare-pid --die-with-parent pi --exclude-tools write,edit'
+EOF
+EXEC_CMD="${EXEC_CMD%$'\n'}"
+
+write_desktop "${DEST}/pi-sudo-readonly.desktop" "$([ "${desktop_dir}" = true ] && echo yes || echo no)" "[Desktop Entry]
+Type=Application
+Name=pi (Admin Read-Only)
+Comment=Run the pi coding agent with sudo in safe read-only mode
+Icon=utilities-terminal
+Exec=${EXEC_CMD}
+Terminal=true
+Categories=Development;Utility;"
 
 # The API key text file (opens /etc/llama-cpp/apikey in the file manager).
 write_desktop "${DEST}/llama-cpp-apikey.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" "$(render_launcher "file://${API_KEY_FILE}" "LLM API Key" "text-plain" "Open the local llama.cpp inference server API key file" "Utility;")"
