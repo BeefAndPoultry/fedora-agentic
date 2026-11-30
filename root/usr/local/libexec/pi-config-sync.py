@@ -204,6 +204,7 @@ def build_configs(ctx):
         "defaultModel": model_id,
         #"defaultThinkingLevel": DEFAULT_THINKING_LEVEL,
         "hideThinkingBlock": True, # maybe depending on computer speed
+        "collapseChangelog": True,
     }
 
     return {
