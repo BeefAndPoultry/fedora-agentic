@@ -212,6 +212,7 @@ jobs:
         # image-root AND the final ISO before this step runs.
         run: |
           set -euo pipefail
+          dnf install -y qemu-system-x86-core edk2-ovmf xorriso
           IMAGE_ROOT=$(realpath ./outdir-build/build/image-root)
           SO="$IMAGE_ROOT/usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_llamacpp.so"
           if [ ! -f "$SO" ]; then
