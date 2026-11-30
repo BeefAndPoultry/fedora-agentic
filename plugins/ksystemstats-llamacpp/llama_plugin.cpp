@@ -332,7 +332,8 @@ void LlamaPlugin::fetchSlots(const QString &modelId)
             ? (static_cast<double>(totalPast) * 100.0 / static_cast<double>(totalCtx))
             : 0.0);
         debugLog(QString("Slots: %1 total, %2 busy, KV cache %3%%")
-            .arg(total).arg(busy).arg(m_kvCachePercent->value(), 0, 'f', 1));
+            .arg(total).arg(busy)
+                .arg(static_cast<double>(m_kvCachePercent->value()), 0, 'f', 1));
 
         fetchMetrics(modelId);
     });
