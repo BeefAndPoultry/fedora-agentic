@@ -359,7 +359,7 @@ void LlamaPlugin::fetchMetrics(const QString &modelId)
 
         // Prometheus text format:  llamacpp:metric_name{labels} value
         static const QRegularExpression metricRe(
-            QStringLiteral(R"(^llamacpp:([a-zA-Z0-9_:]+)(?:\{[^}]*\})?\s+(prom_value))"));
+            QStringLiteral(R"(^llamacpp:([a-zA-Z0-9_:]+)(?:\{[^}]*\})?\s+([-+0-9.eE]+))"));
 
         const QString body = QString::fromUtf8(reply->readAll());
         const QStringList lines = body.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
