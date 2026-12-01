@@ -65,7 +65,32 @@ private:
     KSysGuard::SensorProperty *m_busySlots = nullptr;            // double (== 0 when Idle/Offline)
     KSysGuard::SensorProperty *m_totalSlots = nullptr;           // double
     KSysGuard::SensorProperty *m_kvCachePercent = nullptr;       // double 0..100
+    KSysGuard::SensorProperty *m_kvCacheHitRate = nullptr;       // double 0..100 %
+    KSysGuard::SensorProperty *m_kvCacheTokens = nullptr;        // double tokens
     KSysGuard::SensorProperty *m_promptTps = nullptr;            // double tokens/s
-    KSysGuard::SensorProperty *m_genTps = nullptr;               // double tokens/s
     KSysGuard::SensorProperty *m_tokensGeneratedTotal = nullptr; // double cumulative
+    KSysGuard::SensorProperty *m_decodeRate = nullptr;           // double decode-calls/s (smoothed)
+    KSysGuard::SensorProperty *m_promptSpeed = nullptr;          // double tokens/s (cumulative avg)
+    KSysGuard::SensorProperty *m_decodeSpeed = nullptr;          // double tokens/s (cumulative avg)
+
+    // State for deriving rates from cumulative counter deltas. The server gauges
+    // (predicted_tokens_seconds / prompt_tokens_seconds) read 0 during short
+    // requests, so we compute the speed ourselves and smooth it over ~2 s.
+    // Live prompt throughput is derived from the REAL-TIME n_prompt_tokens
+    // exposed by /slots (it increments throughout the prompt read), not the
+    // /metrics prompt_tokens_total counter (which only jumps at completion).
+    qint64 m_lastNPrompt = -1;   // current real-time prompt-token count (/slots)
+    qint64 m_lastNPromptMs = 0;  // wall-clock ms when m_lastNPrompt was sampled
+    qint64 m_promptPrev = -1;    // previous real-time prompt-token count (/slots)
+    qint64 m_promptPrevMs = 0;   // wall-clock ms of that previous sample
+    // Prompt-throughput smoothing state (mirrors the decode-rate accumulators):
+    // the smoothed ~2 s EMA accumulator and the previous instantaneous rate.
+    double m_promptTpsAvg = 0.0;      // smoothed prompt throughput (tokens/s)
+    double m_promptTpsPrevRaw = -1.0; // previous raw prompt tokens/s
+    double m_decodePrev = -1;  // last n_decode_total
+    double m_hitCachedPrev = -1; // last prompt_tokens_cached_total (reset guard)
+    double m_hitTotalPrev  = -1; // last prompt_tokens_total        (reset guard)
+    qint64 m_lastPollMs = -1;  // wall-clock ms of the prior metrics poll
+    double m_decRateAvg = 0;   // exponentially smoothed decode-calls/s (~2 s window)
+    double m_decRatePrev = -1;  // previous value for m_decRateAvg
 };

@@ -1,3 +1,4 @@
+plugins/*/build/
 outdir-build/
 outdir/
 __pycache__/

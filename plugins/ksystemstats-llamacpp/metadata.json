@@ -1,6 +1,5 @@
 {
     "KPlugin": {
-        "Id": "llamacpp",
         "Name": "llama.cpp Server",
         "Description": "Monitors active models, slots, KV cache and token throughput from a router-mode llama-server (feeds ksystemstats / plasma-systemmonitor)",
         "Version": "1.0.0",

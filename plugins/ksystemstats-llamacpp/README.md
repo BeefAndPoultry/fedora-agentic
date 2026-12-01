@@ -7,16 +7,21 @@ instance — the same service this project runs as a systemd unit
 (`root/etc/systemd/system/llama-server.service`, configured by
 `root/etc/sysconfig/llama-server`).
 
-The plugin shows up in System Monitor under *Providers → llama.cpp Server*:
+The plugin shows up in System Monitor under *Providers → llama.cpp Server*
+(all properties live under one *Inference Router* object):
 
-| Object | Property | Prometheus metric | Meaning |
+| Object | Property | Prometheus metric / source | Meaning |
 |--------|----------|-------------------|---------|
-| Inference Router | Loaded Model | — | `id` of the one loaded model |
-| Inference Router | Active Slots | — | slots with `is_processing == true` |
-| Inference Router | Slots | — | total slots reported by `/slots` |
+| Inference Router | Model | — | `id` of the one loaded model (text; *Idle*/*Offline* if none) |
+| Inference Router | Busy Slots | derived from `/slots` | slots with `is_processing == true` |
+| Inference Router | Slots | derived from `/slots` | total slots reported by `/slots` |
 | Inference Router | KV Cache | `llamacpp:kv_cache_usage` | KV-cache occupancy, 0–100 |
-| Inference Router | Prompt t/s | `llamacpp:prompt_tokens_seconds` | prompt processing throughput |
-| Inference Router | Gen t/s | `llamacpp:predicted_tokens_seconds` | token generation throughput |
+| Inference Router | KV Cache % | `prompt_tokens_cached_total` ÷ `(cached + uncached)` | KV-cache hit rate, 0–100 |
+| Inference Router | KV Tokens | `/slots` `n_prompt_tokens` | KV-fill, raw token count |
+| Inference Router | Prompt t/s | `/slots` `n_prompt_tokens_processed` | real-time prompt throughput; tracks the live prompt length as it is read (excludes cached tokens), so it updates continuously instead of only at completion |
+| Inference Router | Prompt s/s | `prompt_seconds_total` ÷ `prompt_tokens_total` | overall (lifetime-average) prompt speed |
+| Inference Router | Decode s/s | `tokens_predicted_seconds_total` ÷ `tokens_predicted_total` | overall (lifetime-average) decode speed |
+| Inference Router | Decode/s | `n_decode_total` delta (EMA ~2 s) | smoothed decode-call rate — stays stable across the bursty generation (the raw `predicted_tokens_seconds` gauge reads 0 during short bursts) |
 | Inference Router | Tokens | `llamacpp:tokens_predicted_total` | cumulative tokens predicted |
 
 The plugin ships into the image from the **source** in this folder; GitHub
