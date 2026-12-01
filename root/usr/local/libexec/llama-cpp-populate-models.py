@@ -150,9 +150,9 @@ stop-timeout = 60
 ctx-size = 65536
 cpu-moe = true
 cache-ram = 2000
-reasoning-budget = 10000
+reasoning-budget = 5000
 reasoning-budget-message = ' [Reasoning budget exhausted. Proceeding to final response...]'
-predict = 100000
+predict = 50000
 
     """)
 
@@ -261,8 +261,8 @@ add_model_tier({
     "tiers": [
         {"min_ram_gb": 20, "min_vram_gb": 9.5, "ubatch-size": 3072, "moe-cache-mib": 4000, "moe-cache-cpu-share": 0.5, "cache-ram": 2500, "ctx-size": 73728},
         {"min_ram_gb": 15, "min_vram_gb": 9.5, "ubatch-size": 3072, "moe-cache-mib": 4000, "moe-cache-cpu-share": 0.5, "cache-ram": 1500}, # 16GB RAM 10GB VRAM
-        {"min_ram_gb": 20, "min_vram_gb": 7.5, "ubatch-size": 2048, "moe-cache-mib": 2600, "moe-cache-cpu-share": 0.7, "cache-ram": 2500},
-        {"min_ram_gb": 15, "min_vram_gb": 7.5, "ubatch-size": 2048, "moe-cache-mib": 2600, "moe-cache-cpu-share": 0.7, "cache-ram": 1500},
+        {"min_ram_gb": 20, "min_vram_gb": 7.5, "ubatch-size": 2048, "moe-cache-mib": 2700, "moe-cache-cpu-share": 0.6, "cache-ram": 2500},
+        {"min_ram_gb": 15, "min_vram_gb": 7.5, "ubatch-size": 2048, "moe-cache-mib": 2700, "moe-cache-cpu-share": 0.6, "cache-ram": 1500},
     ],
 })
 
@@ -318,7 +318,7 @@ add_model_tier({
     "tiers": [
         {"min_ram_gb": 11, "min_vram_gb": 5.5, "hf-file": "LFM3-1.7B-Q6_K.gguf", "cache-type-k": None, "cache-type-v": None, "cache-ram": 1600},
         {"min_ram_gb": 7, "min_vram_gb": 3.5,  "hf-file": "LFM3-1.7B-QAD-Q4_0.gguf", "cache-ram": 800}, # GTX 970
-        {"min_ram_gb": 0, "min_vram_gb": 0,    "hf-file": "LFM3-1.7B-QAD-Q4_0.gguf", "ctx-size": 32768, "cache-ram": 600},
+        {"min_ram_gb": 0, "min_vram_gb": 0,    "hf-file": "LFM3-1.7B-QAD-Q4_0.gguf", "ctx-size": 32768, "cache-ram": 600, "reasoning-budget": 1000},
     ],
 })
 
