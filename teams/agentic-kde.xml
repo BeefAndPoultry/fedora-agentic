@@ -18,8 +18,8 @@
 		<package name="generic-release"/>
 		<package name="generic-release-notes"/>
 		<package name="livesys-scripts"/>
-		<ignore name="fedora-release"/>
-		<ignore name="fedora-release-common"/>
+		<!-- <ignore name="fedora-release"/>
+		<ignore name="fedora-release-common"/> -->
 	</packages>
 	<!-- Post-install welcome app for the KDE spin -->
 	<packages type="image" patternType="onlyRequired" profiles="Llamora-Live">
@@ -102,20 +102,20 @@
      		components/desktops/kde.xml so the upstream component stays untouched. -->
 
 		<!-- remove some Fedora stuff -->
-		<ignore name="fedora-release-kde" />
+		<!-- <ignore name="fedora-release-kde" /> -->
 		<ignore name="fedora-logos-httpd"/>
 		<ignore name="fedora-logos-classic"/>
 		<ignore name="fedora-release-notes"/>
 		<ignore name="fedora-logos"/>
 		<ignore name="kde-wallpapers"/>
-		<ignore name="fedora-release-kde-desktop"/>
+		<!-- <ignore name="fedora-release-kde-desktop"/> -->
 		<ignore name="fedora-chromium-config-kde"/>
 		<ignore name="fedora-chromium-config"/>
 		<ignore name="fedora-bookmarks"/>
 		<ignore name="fedora-flathub-remote"/>
 		<ignore name="fedora-remix-logos"/>
 		<ignore name="fedora-workstation-backgrounds"/>
-		<ignore name="plasma-welcome-fedora"/>
+		<!-- <ignore name="plasma-welcome-fedora"/> -->
 
 		<!-- Redundant replacements for existing KDE settings: drop the GNOME/system
      		config tools that duplicate what Plasma already provides -->
@@ -141,7 +141,6 @@
 		<ignore name="ktorrent" /> <!-- ~15 meg -->
 
 		<!-- Optional runtime dropped to shrink the image -->
-		<ignore name="wine*" />
 		<ignore name="wine*" />
 	</packages>
 
