@@ -15,13 +15,9 @@
 	<!-- Release identification so `rpm -q fedora-release` and the About dialogs
 	     report the KDE spin (vs. a generic Fedora Workstation) -->
 	<packages type="bootstrap" patternType="onlyRequired" profiles="Llamora-Live">
-		<!--<package name="generic-release"/>
-		<package name="generic-release-notes"/> -->
+		<package name="generic-release-notes"/>
 		<package name="livesys-scripts"/>
-		<package name="fedora-release"/>
 		<package name="fedora-release-kde"/>
-		<!-- <ignore name="fedora-release"/>
-		<ignore name="fedora-release-common"/> -->
 	</packages>
 	<!-- Post-install welcome app for the KDE spin -->
 	<packages type="image" patternType="onlyRequired" profiles="Llamora-Live">
@@ -104,13 +100,11 @@
      		components/desktops/kde.xml so the upstream component stays untouched. -->
 
 		<!-- remove some Fedora stuff -->
-		<!-- <ignore name="fedora-release-kde" /> -->
 		<ignore name="fedora-logos-httpd"/>
 		<ignore name="fedora-logos-classic"/>
 		<ignore name="fedora-release-notes"/>
 		<ignore name="fedora-logos"/>
 		<ignore name="kde-wallpapers"/>
-		<!-- <ignore name="fedora-release-kde-desktop"/> -->
 		<ignore name="fedora-chromium-config-kde"/>
 		<ignore name="fedora-chromium-config"/>
 		<ignore name="fedora-bookmarks"/>
