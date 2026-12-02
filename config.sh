@@ -82,6 +82,9 @@ if [[ "$kiwi_profiles" == *"Live"* ]]; then
 	if [[ "$kiwi_profiles" == *"KDE"* ]]; then
 		echo 'livesys_session="kde"' > /etc/sysconfig/livesys
 	fi
+	if [[ "$kiwi_profiles" == *"Llamora"* ]]; then
+		echo 'livesys_session="kde"' > /etc/sysconfig/livesys
+	fi
 	if [[ "$kiwi_profiles" == *"Budgie"* ]]; then
 		echo 'livesys_session="budgie"' > /etc/sysconfig/livesys
 	fi

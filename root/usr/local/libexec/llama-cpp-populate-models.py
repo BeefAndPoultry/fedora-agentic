@@ -153,6 +153,8 @@ cache-ram = 2000
 reasoning-budget = 5000
 reasoning-budget-message = ' [Reasoning budget exhausted. Proceeding to final response...]'
 predict = 50000
+dry-multiplier = 0.5
+dry-penalty-last = 1024
 
     """)
 
