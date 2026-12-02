@@ -46,7 +46,7 @@ is why Fedora's own Spin/Edition builds migrated to it (the older
 
   ```bash
   sudo ./kiwi-build \
-      --kiwi-file=Fedora.kiwi \
+      --kiwi-file=Llamora.kiwi \
       --image-type=<image_type> \
       --image-profile=<image_profile> \
       --image-release=0 \
@@ -87,7 +87,7 @@ release is published only on pushes to `main` and never from a pull request.
 ## Repository structure
 
 ```text
-├── Fedora.kiwi            # Root image description; pulls in components + teams
+├── Llamora.kiwi            # Root image description; pulls in components + teams
 ├── config.sh              # Runs inside the image chroot after overlaying root/
 ├── kiwi-build             # Wrapper that calls `kiwi-ng` correctly
 ├── components/
@@ -114,7 +114,7 @@ There are two main areas to customize, both committed via the PR workflow:
 ### 1. Package lists
 
 Edit Fedora's package XML — `components/desktops/kde.xml` (the KDE profile) and,
-where relevant, `Fedora.kiwi`'s `<packages type="image">` block — to add or
+where relevant, `Llamora.kiwi`'s `<packages type="image">` block — to add or
 remove RPM packages, group packages, and third-party repositories (RPM Fusion or
 COPRs). To pull llama.cpp into the image:
 

@@ -4,6 +4,6 @@ discover:
 environment:
     image_type: oem
     image_profile: Cloud-Base-Azure
-    kiwi_file: Fedora.kiwi
+    kiwi_file: Llamora.kiwi
 execute:
     how: tmt

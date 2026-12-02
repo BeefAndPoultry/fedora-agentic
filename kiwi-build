@@ -28,7 +28,7 @@ debug=
 kiwi_isolated=
 # For compatibility with older scripts where these did not exist
 kiwi_description_dir="./"
-kiwi_file="Fedora.kiwi"
+kiwi_file="Llamora.kiwi"
 kiwi_bundle_format=
 kiwibuild_extra_args=
 

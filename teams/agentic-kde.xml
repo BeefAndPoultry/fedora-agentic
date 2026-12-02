@@ -14,11 +14,11 @@
 
 	<!-- Release identification so `rpm -q fedora-release` and the About dialogs
 	     report the KDE spin (vs. a generic Fedora Workstation) -->
-	<packages type="bootstrap" patternType="onlyRequired" profiles="KDE-Agentic-Live">
-		<!-- <package name="fedora-release-kde" /> -->
+	<packages type="bootstrap" patternType="onlyRequired" profiles="Llamora-Live">
 		<package name="generic-release"/>
 		<package name="generic-release-notes"/>
 		<package name="generic-logos"/>
+		<ignore name="fedora-release-kde" />
 		<ignore name="fedora-logos"/>
 	</packages>
 	<!-- Post-install welcome app for the KDE spin -->
@@ -130,7 +130,7 @@
 
 	<!-- Recommended extras: Plasma Discover backends + Flatpak so users can add
 	     apps after install (mirrors the KDE spin's optional tooling) -->
-	<packages type="image" patternType="plusRecommended" profiles="KDE-Agentic-Live">
+	<packages type="image" patternType="plusRecommended" profiles="Llamora-Live">
 		<package name="plasma-discover" />
 		<package name="plasma-discover-packagekit" />
 		<package name="PackageKit" />
