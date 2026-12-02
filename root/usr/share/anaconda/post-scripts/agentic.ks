@@ -22,11 +22,11 @@ fi
 
 # 4. Take initial baseline snapshots
 if [ -f /etc/snapper/configs/root ]; then
-    snapper --no-dbus -c root create -d "Initial Fedora Agentic snapshot"
+    snapper --no-dbus -c root create -d "Initial Llamora snapshot"
 fi
 
 if [ -f /etc/snapper/configs/home ]; then
-    snapper --no-dbus -c home create -d "Initial Fedora Agentic home snapshot"
+    snapper --no-dbus -c home create -d "Initial Llamora home snapshot"
 fi
 
 %end

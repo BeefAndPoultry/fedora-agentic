@@ -1,5 +1,5 @@
 [Unit]
-Description=Fedora Agentic First Boot Setup
+Description=Llamora First Boot Setup
 Wants=network-online.target dbus.service
 After=network-online.target local-fs.target dbus.service
 

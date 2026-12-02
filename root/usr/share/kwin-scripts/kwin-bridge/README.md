@@ -1,4 +1,4 @@
-# kwin-bridge — Fedora Agentic KWin Bridge (issue #49, Phase 1)
+# kwin-bridge — Llamora KWin Bridge (issue #49, Phase 1)
 
 A lightweight **KWin script** that gives the desktop layer visibility into and
 control over Plasma windows. It is the **KWin-side half** of the KWin MCP Server

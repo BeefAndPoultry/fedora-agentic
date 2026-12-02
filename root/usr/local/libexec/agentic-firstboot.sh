@@ -128,7 +128,7 @@ if [[ ${#RECOMMENDS[@]} -gt 0 ]]; then
   dnf install -y --setopt=install_weak_deps=True --skip-unavailable --allowerasing --skip-broken "${RECOMMENDS[@]}"
 fi
 
-set_progress 100 "Fedora Agentic setup complete! You may want to reboot."
+set_progress 100 "Llamora setup complete! You may want to reboot."
 
 # Prevent this service from running again.
 mkdir -p /var/lib/agentic
@@ -142,7 +142,7 @@ cleanup_progress
 # or snapper is unavailable: first boot must succeed regardless, and snapshotted
 # restore is a best-effort convenience (issue: system rollback).
 if command -v snapper >/dev/null 2>&1 && [ "$(stat -fc %T /)" == "btrfs" ]; then
-    snapper -c root create -d "Initial Fedora Agentic snapshot" \
+    snapper -c root create -d "Initial Llamora snapshot" \
         && echo "Created initial snapper snapshot of /." \
         || echo "SNAPSHOT: snapper snapshot creation failed; continuing without it." >&2
 fi

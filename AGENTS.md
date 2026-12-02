@@ -1,4 +1,4 @@
-# AGENTS.md — fedora-agentic
+# AGENTS.md — Llamora
 
 Guidance for contributors and AI agents working in this repository. It describes
 what this project is, how images are built, and how to customize them. The
