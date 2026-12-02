@@ -18,6 +18,7 @@
 		<!--<package name="generic-release"/>
 		<package name="generic-release-notes"/> -->
 		<package name="livesys-scripts"/>
+		<package name="fedora-release"/>
 		<package name="fedora-release-kde"/>
 		<!-- <ignore name="fedora-release"/>
 		<ignore name="fedora-release-common"/> -->
