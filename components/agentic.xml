@@ -124,6 +124,7 @@
 		<namedCollection name="multimedia"/>
 		<namedCollection name="networkmanager-submodules"/>
 		<package name="snapper"/>
+		<package name="kio-snapshot"/> <!-- https://invent.kde.org/system/kio-snapshot#a-note-for-users-of-snapper -->
 		<package name="libdnf5-plugin-actions"/>
 		<package name="zenity"/>
 		<ignore name="gfs2-utils"/>

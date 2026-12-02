@@ -17,9 +17,8 @@
 	<packages type="bootstrap" patternType="onlyRequired" profiles="Llamora-Live">
 		<package name="generic-release"/>
 		<package name="generic-release-notes"/>
-		<package name="generic-logos"/>
-		<ignore name="fedora-release-kde" />
-		<ignore name="fedora-logos"/>
+		<ignore name="fedora-release"/>
+		<ignore name="fedora-release-common"/>
 	</packages>
 	<!-- Post-install welcome app for the KDE spin -->
 	<packages type="image" patternType="onlyRequired" profiles="Llamora-Live">
@@ -35,6 +34,7 @@
 			desktop bootable (matches the same collections the KDE spin pulls in) -->
 		<namedCollection name="core" />
 		<namedCollection name="critical-path-kde" />
+		<package name="generic-logos"/>
 
 		<!-- SELinux policy enforcement utilities (managed policy, not just the client) -->
 		<package name="policycoreutils-python-utils" />
@@ -99,6 +99,24 @@
 		<package name="kde-l10n" />
 		<!-- Package exclusions for the agentic spin. Kept out of
      		components/desktops/kde.xml so the upstream component stays untouched. -->
+
+		<!-- remove some Fedora stuff -->
+		<ignore name="fedora-release-kde" />
+		<ignore name="fedora-logos-httpd"/>
+		<ignore name="fedora-logos-classic"/>
+		<ignore name="fedora-release-notes"/>
+		<ignore name="fedora-logos"/>
+		<ignore name="kde-wallpapers"/>
+		<ignore name="fedora-release-kde-desktop"/>
+		<ignore name="fedora-chromium-config-kde"/>
+		<ignore name="fedora-chromium-config"/>
+		<ignore name="fedora-bookmarks"/>
+		<ignore name="plasma-lookandfeel-fedora"/>
+		<ignore name="fedora-flathub-remote"/>
+		<ignore name="fedora-remix-logos"/>
+		<ignore name="fedora-workstation-backgrounds"/>
+		<ignore name="plasma-welcome-fedora"/>
+		<ignore name="plasma-lookandfeel-fedora-mobile"/>
 
 		<!-- Redundant replacements for existing KDE settings: drop the GNOME/system
      		config tools that duplicate what Plasma already provides -->
