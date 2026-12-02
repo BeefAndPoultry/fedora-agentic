@@ -111,12 +111,10 @@
 		<ignore name="fedora-chromium-config-kde"/>
 		<ignore name="fedora-chromium-config"/>
 		<ignore name="fedora-bookmarks"/>
-		<ignore name="plasma-lookandfeel-fedora"/>
 		<ignore name="fedora-flathub-remote"/>
 		<ignore name="fedora-remix-logos"/>
 		<ignore name="fedora-workstation-backgrounds"/>
 		<ignore name="plasma-welcome-fedora"/>
-		<ignore name="plasma-lookandfeel-fedora-mobile"/>
 
 		<!-- Redundant replacements for existing KDE settings: drop the GNOME/system
      		config tools that duplicate what Plasma already provides -->
