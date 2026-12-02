@@ -30,7 +30,9 @@ import argparse
 import configparser
 import json
 import os
+import stat
 import sys
+import pwd
 
 DEFAULT_MODEL_ID = "default"
 DEFAULT_CONTEXT_WINDOW = 65536
@@ -214,6 +216,56 @@ def build_configs(ctx):
     }
 
 
+def _home_owner(home):
+    """Return the (uid, gid) that owns ``home``.
+
+    Prefers the passwd entry for the home's basename (so ``/home/<name>`` and
+    ``/root`` resolve to their users); falls back to the directory's current owner
+    uid when there is no matching account (a home whose user was deleted).
+    """
+    try:
+        name = os.path.basename(os.path.normpath(home))
+        pw = pwd.getpwnam(name)
+        return pw.pw_uid, pw.pw_gid
+    except KeyError:
+        pass
+    try:
+        uid = os.stat(home, follow_symlinks=False).st_uid
+        return uid, uid
+    except OSError:
+        return None
+
+
+def _chown_tree(path, uid, gid):
+    """Best-effort recursive chown of ``path`` to (uid, gid); never raises.
+
+    Walks without following symlinks (``os.walk(..., followlinks=False)``) and
+    leaves symlinks themselves untouched, so no owned content is redirected into
+    another user's target. Every real file and directory under ``path`` becomes
+    owned by the target user.
+    """
+    try:
+        for root, dirs, files in os.walk(path, followlinks=False):
+            try:
+                st = os.stat(root)
+                if st.st_uid != uid or st.st_gid != gid:
+                    os.chown(root, uid, gid)
+            except OSError:
+                pass
+            for name in (*dirs, *files):
+                full = os.path.join(root, name)
+                try:
+                    st = os.lstat(full)
+                    if stat.S_ISLNK(st.st_mode):
+                        continue
+                    if st.st_uid != uid or st.st_gid != gid:
+                        os.chown(full, uid, gid)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
 def sync_home(home):
     if not home or not os.path.isdir(home):
         print(f"pi-config-sync: skipping, no such user home '{home}'")
@@ -227,6 +279,12 @@ def sync_home(home):
     for name, data in configs.items():
         if write_config(os.path.join(agent_dir, name), data):
             wrote += 1
+
+    # Any file we (or a previous run) created as root under this home is owned by
+    # root; hand the tree back to its user so it stays usable without sudo.
+    owner = _home_owner(home)
+    if owner is not None:
+        _chown_tree(home, owner[0], owner[1])
 
     print(f"pi-config-sync: wrote {wrote} of {len(configs)} file(s) to {agent_dir}")
     return True
