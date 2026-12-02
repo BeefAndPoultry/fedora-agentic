@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Fedora Agentic first-boot progress UI.
+# Llamora first-boot progress UI.
 #
 # Launched automatically on every KDE login (see
 # /etc/xdg/autostart/agentic-firstboot-ui.desktop). It watches the atomic
@@ -44,7 +44,7 @@ command -v zenity >/dev/null 2>&1 || exit 0
     echo "100"
     echo "# Setup complete!"
 ) | zenity --progress \
-    --title="Fedora Agentic Setup" \
+    --title="Llamora Setup" \
     --text="Initializing background setup..." \
     --cancel-label="Hide" \
     --ok-label="OK" \

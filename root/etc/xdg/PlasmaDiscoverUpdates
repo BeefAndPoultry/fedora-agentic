@@ -9,3 +9,5 @@
 UseOfflineUpdates=false
 ; Check for and install updates automatically (was the manual default).
 UseUnattendedUpdates=true
+; Daily
+RequiredNotificationInterval=86400

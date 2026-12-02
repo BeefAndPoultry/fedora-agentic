@@ -1,4 +1,4 @@
-// KWin bridge for Fedora Agentic (issue #49, Phase 1 — KWin side only).
+// KWin bridge for Llamora (issue #49, Phase 1 — KWin side only).
 //
 // Runs inside the KWin scripting environment. It serialises window state via
 // the `workspace` API and pushes snapshots to the desktop-mcp Rust daemon over

@@ -29,7 +29,7 @@
 
 	<preferences profiles="LiveInstallMinimal" arch="x86_64">
 		<type image="iso"
-			publisher="Fedora Project" volid="Fedora_Linux" application_id="Fedora_Linux"
+			publisher="Llamora" volid="Llamora_Live" application_id="Llamora_Live"
 			primary="true" flags="dmsquash" filesystem="erofs" erofscompression="lzma,level=6" mediacheck="true"
 			firmware="uefi" efiparttable="gpt" efifatimagesize="30" kernelcmdline="console=tty0 console=ttyS0,115200"
 			fscreateoptions="-Efragments -C 1048576"

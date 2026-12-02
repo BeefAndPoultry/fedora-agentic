@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<image schemaversion="7.4" name="Fedora">
+<image schemaversion="7.4" name="Llamora">
 	<description type="system">
-		<author>Fedora Project Contributors</author>
-		<contact>devel@lists.fedoraproject.org</contact>
-		<specification>Fedora Linux</specification>
+		<author>Llamora Contributors</author>
+		<contact>devel@lists.llamora.org</contact>
+		<specification>Llamora Linux</specification>
 	</description>
 	<preferences>
 		<version>45</version>

@@ -66,7 +66,7 @@ import xml.etree.ElementTree as ET
 
 
 parser = ArgumentParser(description="Generator of ISO labels for Fedora live media builds")
-parser.add_argument("kiwi_file", type=Path, default="Fedora.kiwi", help="kiwi description file")
+parser.add_argument("kiwi_file", type=Path, default="Llamora.kiwi", help="kiwi description file")
 parser.add_argument("image_profile", type=str, help="kiwi image profile")
 parser.add_argument("--output-kiwi-args", "-k", action="store_true", help="generate kiwi args instead of csv")
 args = parser.parse_args()

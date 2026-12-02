@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "KWin/Script",
     "KPlugin": {
-        "Name": "Fedora Agentic KWin Bridge",
+        "Name": "Llamora KWin Bridge",
         "Description": "Bridges KWin window state and actions to desktop-mcp via D-Bus",
         "Icon": "preferences-system-windows",
         "Id": "kwin-bridge",

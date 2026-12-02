@@ -1,5 +1,5 @@
 #!/bin/bash
-# Create desktop shortcuts for the Fedora Agentic agentic layer.
+# Create desktop shortcuts for the Llamora agentic layer.
 #
 # These shortcuts are intentionally NOT shipped inside the image overlay (root/):
 # they only exist once this script has run during first boot, so every user gets
@@ -104,7 +104,7 @@ write_desktop() {
 API_KEY_FILE="/etc/llama-cpp/apikey"
 
 # llama.cpp web UI (mirrors the pre-existing root/etc/skel/Desktop entry).
-write_desktop "${DEST}/llama-cpp-webui.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" "$(render_launcher "http://127.0.0.1:9931" "Fedora Agentic Web UI" "web-browser" "Open the local llama.cpp inference server web UI" "Network;WebBrowser;")"
+write_desktop "${DEST}/llama-cpp-webui.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" "$(render_launcher "http://127.0.0.1:9931" "Llamora Web UI" "web-browser" "Open the local llama.cpp inference server web UI" "Network;WebBrowser;")"
 
 # pi (the coding agent).
 write_desktop "${DEST}/pi.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" '[Desktop Entry]

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install + enable the Fedora Agentic KWin bridge (issue #49, Phase 1 — KWin
+# Install + enable the Llamora KWin bridge (issue #49, Phase 1 — KWin
 # side). This is a POST-INSTALL helper run inside an active KDE session, NOT at
 # KIWI image-build time (there is no KWin on a builder). It is opt-in: nothing
 # runs until the user or admin invokes it.

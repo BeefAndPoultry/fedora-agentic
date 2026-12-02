@@ -4,6 +4,6 @@ discover:
 environment:
     image_type: oem
     image_profile: Server-Host-Generic
-    kiwi_file: Fedora.kiwi
+    kiwi_file: Llamora.kiwi
 execute:
     how: tmt
