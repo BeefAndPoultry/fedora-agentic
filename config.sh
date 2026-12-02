@@ -553,9 +553,10 @@ dnf clean all
 rm -rf /var/cache/dnf/* /var/cache/libdnf5/*
 
 # Ensure liveuser exists in wheel with no password required for sudo/pkexec
-mkdir -p /etc/sudoers.d
-echo "liveuser ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/liveuser
-chmod 0440 /etc/sudoers.d/liveuser
+# maybe we don't need this?
+# mkdir -p /etc/sudoers.d
+# echo "liveuser ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/liveuser
+# chmod 0440 /etc/sudoers.d/liveuser
 
 # post install steps
 echo '%include /usr/share/anaconda/post-scripts/agentic.ks' >> /usr/share/anaconda/interactive-defaults.ks
