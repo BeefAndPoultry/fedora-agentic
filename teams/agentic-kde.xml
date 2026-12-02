@@ -19,7 +19,7 @@
 		<package name="generic-release"/>
 		<package name="generic-release-notes"/>
 		<package name="generic-logos"/>
-		<package name="fedora-logos" type="delete"/>
+		<ignore name="fedora-logos"/>
 	</packages>
 	<!-- Post-install welcome app for the KDE spin -->
 	<packages type="image" patternType="onlyRequired" profiles="Llamora-Live">
