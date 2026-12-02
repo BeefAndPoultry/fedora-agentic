@@ -79,7 +79,6 @@ jobs:
             exit 1
           fi
 
-
       - name: Verify required packages are included
         # The agentic desktop ships these packages; catch a missing one before the
         # expensive ISO build is relied upon downstream. Extend this list as needed.
@@ -124,18 +123,25 @@ jobs:
             fi
           done
 
+      - name: Extract boot images from ISO (UEFI)
+        # Pull the vmlinuz/initrd pair so QEMU can boot them directly in kernel
+        # mode, and confirm the ISO is reachable. Runs before the long QEMU
+        # invocation so a bad/missing ISO fails fast.
+        run: |
+          set -euo pipefail
+          ISO_FILE=$(find ./outdir -name "*.iso" | head -n 1)
+          mkdir -p /tmp/isoboot
+          osirrox -indev "$ISO_FILE" \
+            -extract /boot/x86_64/loader/linux /tmp/isoboot/vmlinuz \
+            -extract /boot/x86_64/loader/initrd /tmp/isoboot/initrd.img
+          echo "Extracted boot images from $ISO_FILE"
+
       - name: Test boot ISO in QEMU (UEFI)
         run: |
           set -euo pipefail
           dnf install -y qemu-system-x86-core edk2-ovmf xorriso
 
           ISO_FILE=$(find ./outdir -name "*.iso" | head -n 1)
-          mkdir -p /tmp/isoboot
-
-          osirrox -indev "$ISO_FILE" \
-            -extract /boot/x86_64/loader/linux /tmp/isoboot/vmlinuz \
-            -extract /boot/x86_64/loader/initrd /tmp/isoboot/initrd.img
-
           VOLID=$(blkid -s LABEL -o value "$ISO_FILE")
           echo "Testing ISO: $ISO_FILE (VOLID=$VOLID)"
 

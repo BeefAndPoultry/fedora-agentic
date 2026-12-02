@@ -1,6 +1,6 @@
 # can we set up zswap here? generate api key? install nvidia drivers?
 
-%post --log=/var/log/anaconda/agentic-post.log
+%post --log=/var/log/agentic-post.log
 
 # 1. Configure Snapper for / (@root / root)
 if [ "$(findmnt -n -o FSTYPE /)" = "btrfs" ] && [ ! -f /etc/snapper/configs/root ]; then

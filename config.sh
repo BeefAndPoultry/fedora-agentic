@@ -549,6 +549,9 @@ dnf install -y \
 dnf clean all
 rm -rf /var/cache/dnf/* /var/cache/libdnf5/*
 
+# post install steps
+echo '%include /usr/share/anaconda/post-scripts/agentic.ks' >> /usr/share/anaconda/interactive-defaults.ks
+
 #======================================
 # Report the largest packages (ISO-size diagnosis)
 #======================================

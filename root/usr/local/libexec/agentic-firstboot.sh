@@ -103,13 +103,11 @@ systemctl enable --now grub-btrfsd.service
 # startup). Per-user configs are re-synced on each login by a KDE autostart entry
 # so an API-key rotation or a new model preset stays current.
 set_progress 45 "Installing pi agent..."
-# Node.js + npm: required to install pi (@earendil-works/pi-coding-agent) globally.
-dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken nodejs22-npm-bin
-if npm install -g --ignore-scripts @earendil-works/pi-coding-agent; then
-    echo "pi installed ($(npm ls -g --depth=0 2>/dev/null | grep '@earendil' || echo pi))"
-else
-    echo "WARNING: failed to install pi globally" >&2
-fi
+dnf copr enable -y ipilcher/pi-coding-agent
+dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken pi-coding-agent
+
+/usr/local/libexec/pi-config-sync.py
+
 # Create desktop shortcuts now that the API key (/etc/llama-cpp/apikey), llama.cpp
 # server URL, pi binary and its config all exist. We do NOT ship these .desktop
 # files in the image overlay: they must only appear after first boot runs so every
@@ -118,8 +116,6 @@ fi
 # in the launcher for all users, including the running live user).
 /usr/local/libexec/create-shortcuts.sh /etc/skel/Desktop || true
 /usr/local/libexec/create-shortcuts.sh /usr/share/applications || true
-
-/usr/local/libexec/pi-config-sync.py
 
 # Install missing recommended packages, filter out boolean '(' expressions and install remaining weak deps
 set_progress 50 "Installing basic packages..."

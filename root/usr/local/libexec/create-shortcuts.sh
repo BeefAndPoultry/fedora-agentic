@@ -103,13 +103,10 @@ write_desktop() {
 
 API_KEY_FILE="/etc/llama-cpp/apikey"
 
-# 1. llama.cpp web UI (mirrors the pre-existing root/etc/skel/Desktop entry).
+# llama.cpp web UI (mirrors the pre-existing root/etc/skel/Desktop entry).
 write_desktop "${DEST}/llama-cpp-webui.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" "$(render_launcher "http://127.0.0.1:9931" "Fedora Agentic Web UI" "web-browser" "Open the local llama.cpp inference server web UI" "Network;WebBrowser;")"
 
-# 1b. Web UI as a plain URL entry for /usr/share/applications via the same mechanism.
-write_desktop "${DEST}/llama-cpp-webui.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" "$(render_launcher "http://127.0.0.1:9931" "Fedora Agentic Web UI" "web-browser" "Open the local llama.cpp inference server web UI" "Network;WebBrowser;")"
-
-# 2. pi (the coding agent).
+# pi (the coding agent).
 write_desktop "${DEST}/pi.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" '[Desktop Entry]
 Type=Application
 Name=pi
@@ -119,7 +116,22 @@ Exec=pi
 Terminal=true
 Categories=Development;Utility;'
 
-# 3. sudo pi (pi with root privileges).
+# pi (read-only).
+IFS= read -r -d '' EXEC_CMD <<'EOF' || true
+sh -c 'mkdir -p "$HOME/.pi" && install -d -m 700 "$HOME/.ssh" "$HOME/.gnupg" && exec bwrap --ro-bind / / --bind "$HOME/.pi" "$HOME/.pi" --tmpfs "$HOME/.ssh" --tmpfs "$HOME/.gnupg" --dev /dev --proc /proc --tmpfs /tmp --unshare-pid --die-with-parent pi --exclude-tools write,edit'
+EOF
+EXEC_CMD="${EXEC_CMD%$'\n'}"
+
+write_desktop "${DEST}/pi-readonly.desktop" "$([ "${desktop_dir}" = true ] && echo yes || echo no)" "[Desktop Entry]
+Type=Application
+Name=pi (Read-Only)
+Comment=Run the pi coding agent in safe read-only mode
+Icon=utilities-terminal
+Exec=${EXEC_CMD}
+Terminal=true
+Categories=Development;Utility;"
+
+# sudo pi (pi with root privileges).
 write_desktop "${DEST}/sudo-pi.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" '[Desktop Entry]
 Type=Application
 Name=Run pi As Admin
@@ -129,10 +141,25 @@ Exec=sudo pi
 Terminal=true
 Categories=System;Utility;'
 
-# 4. The API key text file (opens /etc/llama-cpp/apikey in the file manager).
+# pi (root read-only).
+IFS= read -r -d '' EXEC_CMD <<'EOF' || true
+sudo sh -c 'mkdir -p "/root/.pi" && exec bwrap --ro-bind / / --bind "/root/.pi" "/root/.pi" --dev /dev --proc /proc --tmpfs /tmp --unshare-pid --die-with-parent pi --exclude-tools write,edit'
+EOF
+EXEC_CMD="${EXEC_CMD%$'\n'}"
+
+write_desktop "${DEST}/pi-sudo-readonly.desktop" "$([ "${desktop_dir}" = true ] && echo yes || echo no)" "[Desktop Entry]
+Type=Application
+Name=pi (Admin Read-Only)
+Comment=Run the pi coding agent with sudo in safe read-only mode
+Icon=utilities-terminal
+Exec=${EXEC_CMD}
+Terminal=true
+Categories=Development;Utility;"
+
+# The API key text file (opens /etc/llama-cpp/apikey in the file manager).
 write_desktop "${DEST}/llama-cpp-apikey.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" "$(render_launcher "file://${API_KEY_FILE}" "LLM API Key" "text-plain" "Open the local llama.cpp inference server API key file" "Utility;")"
 
-# 4b. Follow the systemd logs for the llama.cpp inference server. Logs live on the
+# Follow the systemd logs for the llama.cpp inference server. Logs live on the
 # systemd journal and are only readable with sudo, so launch journalctl -f to follow
 # the unit live; Ctrl-C simply closes the terminal.
 write_desktop "${DEST}/watch-llama-server.logs.desktop" "$([ ${desktop_dir} = true ] && echo yes || echo no)" '[Desktop Entry]
