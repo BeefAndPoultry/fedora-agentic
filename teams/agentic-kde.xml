@@ -17,6 +17,7 @@
 	<packages type="bootstrap" patternType="onlyRequired" profiles="Llamora-Live">
 		<package name="generic-release"/>
 		<package name="generic-release-notes"/>
+		<package name="livesys-scripts"/>
 		<ignore name="fedora-release"/>
 		<ignore name="fedora-release-common"/>
 	</packages>
