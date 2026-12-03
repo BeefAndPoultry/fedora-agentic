@@ -54,11 +54,10 @@ dnf upgrade -y --refresh
 set_progress 10 "Installing copr..."
 dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken dnf-plugins-core dnf5-plugins
 
-dnf copr enable -y sneed/llama-cpp-vulkan
-dnf copr enable -y jmarcoshp/grub-btrfs
+dnf copr enable -y beefandpoultry/llamora-base
 
 set_progress 15 "Installing basic packages..."
-dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken flatpak plasma-discover-flatpak llama-cpp snapper btrfs-assistant grub-btrfs
+dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken flatpak plasma-discover-flatpak llamora-base
 
 set_progress 25 "Installing graphics packages..."
 dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken mesa-vulkan-drivers intel-gpu-firmware amd-gpu-firmware nvidia-gpu-firmware
@@ -102,9 +101,9 @@ systemctl enable --now grub-btrfsd.service
 # context window in /var/lib/llama-cpp/models.ini (written by llama-server at
 # startup). Per-user configs are re-synced on each login by a KDE autostart entry
 # so an API-key rotation or a new model preset stays current.
-set_progress 45 "Installing pi agent..."
-dnf copr enable -y ipilcher/pi-coding-agent
-dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken pi-coding-agent
+#set_progress 45 "Installing pi agent..."
+#dnf copr enable -y ipilcher/pi-coding-agent
+#dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken pi-coding-agent
 
 /usr/local/libexec/pi-config-sync.py
 
