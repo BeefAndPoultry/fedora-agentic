@@ -34,12 +34,20 @@ case "${DEST}" in
     ~/*) DEST="${HOME}/${DEST#~/}" ;;
 esac
 
-if [ -z "${DEST}" ] || [ ! -d "${DEST}" ]; then
-    echo "create-shortcuts: empty or missing destination: ${DEST}" >&2
+# Expand/verify the destination. A missing directory is fine here (callers pass
+# targets like /etc/skel/Desktop that do not exist yet); we create it below. Only
+# an empty argument is a usage error.
+if [ -z "${DEST}" ]; then
+    echo "create-shortcuts: empty destination" >&2
     exit 1
 fi
 
 mkdir -p "${DEST}"
+
+if [ ! -d "${DEST}" ]; then
+    echo "create-shortcuts: empty or missing destination: ${DEST}" >&2
+    exit 1
+fi
 
 # Whether this looks like a per-user Desktop (vs. an applications/ registry dir).
 desktop_dir=false

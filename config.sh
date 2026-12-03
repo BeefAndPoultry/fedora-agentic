@@ -82,6 +82,9 @@ if [[ "$kiwi_profiles" == *"Live"* ]]; then
 	if [[ "$kiwi_profiles" == *"KDE"* ]]; then
 		echo 'livesys_session="kde"' > /etc/sysconfig/livesys
 	fi
+	if [[ "$kiwi_profiles" == *"Llamora"* ]]; then
+		echo 'livesys_session="kde"' > /etc/sysconfig/livesys
+	fi
 	if [[ "$kiwi_profiles" == *"Budgie"* ]]; then
 		echo 'livesys_session="budgie"' > /etc/sysconfig/livesys
 	fi
@@ -122,7 +125,7 @@ fi
 #--------------------------------------
 
 if [[ "$kiwi_profiles" == *"Disk"* ]]; then
-	if [[ "$kiwi_profiles" != *"GNOME"* ]] && [[ "$kiwi_profiles" != *"KDE"* ]] && [[ "$kiwi_profiles" != *"COSMIC"* ]]; then
+	if [[ "$kiwi_profiles" != *"GNOME"* ]] && [[ "$kiwi_profiles" != *"KDE"* ]] && [[ "$kiwi_profiles" != *"Llamora"* ]] && [[ "$kiwi_profiles" != *"COSMIC"* ]]; then
 		## Enable initial-setup
 		systemctl enable initial-setup.service
 		## Enable reconfig mode
