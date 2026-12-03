@@ -551,8 +551,8 @@ dnf install -y \
 dnf install -y dnf-plugins-core dnf5-plugins
 
 # install dummy rpm for llamora-base
-rpm -ivh --nodeps --noscripts /dummy.rpm
-rm -rf /dummy.rpm
+rpm -ivh --nodeps --noscripts /llamora-base-dummy.rpm
+rm -rf /llamora-base-dummy.rpm
 dnf copr enable -y beefandpoultry/llamora-base
 
 # Clean DNF metadata/cache so it doesn't add 100+ MB to your SquashFS ISO

@@ -138,6 +138,9 @@
 		<package name="NetworkManager-config-connectivity-fedora"/>
 		<package name="wireless-regdb"/>
 		<package name="iw"/>
+		<package name="iwlwifi-mld-firmware"/>
+		<package name="iwlwifi-dvm-firmware"/>
+		<package name="iwlwifi-mvm-firmware"/>
 
 		<package name="dnsmasq"/>
 		<package name="iptables-nft"/>
