@@ -36,7 +36,7 @@ set_progress 0 "Installing zswap..."
 #set_progress 1 "Waiting for internet..."
 #set_progress 50 "Upgrading"
 #dnf upgrade -y --refresh
-set_progress 100 "Llamora setup complete! You may want to reboot."
+set_progress 100 "Llamora setup complete! Run sudo dnf upgrade -y --refresh to upgrade your system."
 exit 0
 
 while true; do
