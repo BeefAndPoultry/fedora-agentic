@@ -543,10 +543,16 @@ if [[ "$kiwi_profiles" == *"FEX"* ]]; then
 	rm /usr/bin/rm
 fi
 
-# RPM Fusion
+# RPM Fusion and copr
 dnf install -y \
 	https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
 	https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
+
+dnf install -y dnf-plugins-core dnf5-plugins
+
+# install dummy rpm for llamora-base
+rpm -ivh --nodeps --noscripts /dummy.rpm
+rm -rf /dummy.rpm
 
 # Clean DNF metadata/cache so it doesn't add 100+ MB to your SquashFS ISO
 dnf clean all

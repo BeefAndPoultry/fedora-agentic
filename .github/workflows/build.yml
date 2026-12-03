@@ -45,6 +45,12 @@ jobs:
         run: |
           dnf install -y kiwi kiwi-systemdeps distribution-gpg-keys git zip
 
+      - name: Build dummy llamora-base
+        run: |
+          dnf install -y rpm-build
+          rpmbuild -bb dummy.spec
+          cp ~/rpmbuild/RPMS/*/dummy-*.rpm ./root/dummy.rpm
+
       - name: Build Live ISO
         run: |
           mkdir -p outdir
