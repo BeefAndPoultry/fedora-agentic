@@ -45,7 +45,7 @@ jobs:
         run: |
           dnf install -y rpm-build
           rpmbuild -bb dummy.spec
-          cp ~/rpmbuild/RPMS/noarch/llamora-base-*.rpm ./root/llamora-base-dummy.rpm
+          cp ~/rpmbuild/RPMS/x86_64/llamora-base-*.rpm ./root/llamora-base-dummy.rpm
       
       - name: Install KIWI and build dependencies
         run: |
