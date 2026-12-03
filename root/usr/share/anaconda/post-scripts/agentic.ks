@@ -2,6 +2,9 @@
 
 %post --log=/var/log/agentic-post.log
 
+# Delete window rules for installer
+rm /etc/skel/.config/kwinrulesrc
+
 dnf upgrade -y --refresh || true
 
 %end
