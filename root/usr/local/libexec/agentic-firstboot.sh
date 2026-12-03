@@ -121,9 +121,9 @@ dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing
 set_progress 50 "Installing basic packages..."
 flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 dnf install -y --skip-unavailable --setopt=install_weak_deps=True --allowerasing --skip-broken @standard @kde-apps @kde-media @kde-desktop @printing @guest-desktop-agents @fonts @core @hardware-support plasma-workspace-wallpapers bluedevil NetworkManager-bluetooth mediawriter
-mapfile -t RECOMMENDS < <(rpm -qa --recommends | grep -v '^(' | awk '{print $1}' | sort -u)
 
-set_progress 60 "Installing extra packages..."
+set_progress 80 "Installing extra packages..."
+mapfile -t RECOMMENDS < <(rpm -qa --recommends | grep -v '^(' | awk '{print $1}' | sort -u)
 if [[ ${#RECOMMENDS[@]} -gt 0 ]]; then
   dnf install -y --setopt=install_weak_deps=True --skip-unavailable --allowerasing --skip-broken "${RECOMMENDS[@]}"
 fi
