@@ -76,6 +76,7 @@
 		<package name="bcm283x-firmware" arch="aarch64"/>
 
 		<package name="upower"/> <!-- to show battery level -->
+		<package name="nvidia-gpu-firmware"/> <!-- the system is painful to use without this -->
 
         <!-- Wireless firmware for a broad range of built-in and USB adapters. -->
 		<package name="atheros-firmware"/>
@@ -97,7 +98,6 @@
         <ignore name="mesa-vulkan-drivers"/>
         <ignore name="intel-gpu-firmware"/>
         <ignore name="amd-gpu-firmware"/>
-        <ignore name="nvidia-gpu-firmware"/>
 
         <!-- Smartcard and NFC support (opensc, PC/SC readers) -->
         <ignore name="opensc"/>
