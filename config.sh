@@ -551,8 +551,8 @@ dnf install -y \
 dnf install -y dnf-plugins-core dnf5-plugins
 
 # install dummy rpm for llamora-base
-rpm -ivh --nodeps --noscripts --nosignature --nodigest /llamora-base-dummy.rpm
-#dnf install --nogpgcheck -y /llamora-base-dummy.rpm
+#rpm -ivh --nodeps --noscripts --nosignature --nodigest /llamora-base-dummy.rpm
+dnf install --nogpgcheck -y /llamora-base-dummy.rpm
 rm -rf /llamora-base-dummy.rpm
 dnf copr enable -y beefandpoultry/llamora-base
 
