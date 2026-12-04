@@ -96,6 +96,7 @@
 		<namedCollection name="x86-emulation" arch="aarch64" />
 		<package name="fuse" />
 		<package name="kde-l10n" />
+		<package name="xclip" />
 		<!-- Package exclusions for the agentic spin. Kept out of
      		components/desktops/kde.xml so the upstream component stays untouched. -->
 

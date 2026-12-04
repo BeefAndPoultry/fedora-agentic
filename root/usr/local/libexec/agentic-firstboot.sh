@@ -8,6 +8,11 @@ set -euo pipefail
 # trap removes the file so reboots never show a stale popup. /run/ is used
 # instead of /tmp/ so it survives systemd PrivateTmp isolation and user
 # switches, and is always cleaned up on reboot.
+# Initialization marker written by the llamora-base RPM post-install
+# (/usr/libexec/llamora/llamora-postinstall.sh). This script only reads it,
+# never writes it: if the system is already initialized, the live-image
+# first-boot update is skipped.
+INIT_MARKER="/var/lib/llamora/.initialized"
 PROGRESS_FILE="/run/agentic-firstboot-progress"
 
 cleanup_progress() {
@@ -24,7 +29,7 @@ set_progress() {
     mv "${PROGRESS_FILE}.tmp" "${PROGRESS_FILE}"
 }
 
-if [ -e /var/lib/agentic/firstboot-complete ]; then
+if [ -e "${INIT_MARKER}" ]; then
     systemctl disable --now agentic-firstboot.service 2>/dev/null || true
     exit 0
 fi
@@ -49,14 +54,11 @@ set_progress 1 "Updating..."
 dnf upgrade -y --refresh
 set_progress 100 "Llamora setup complete! You may want to reboot."
 
-# Prevent this service from running again.
-mkdir -p /var/lib/agentic
-touch /var/lib/agentic/firstboot-complete
-
 sleep 2
 cleanup_progress
 
-# Service no longer runs again: the marker above short-circuits re-runs, and we
-# drop the enablement so a stray boot can't re-trigger setup. The timer was
-# removed in favor of enabling the service directly.
+# Service no longer runs again: we drop the enablement so a stray boot can't
+# re-trigger setup. The marker itself is owned by the llamora-base RPM
+# post-install; re-runs are short-circuited by the check at the top of this
+# script. The timer was removed in favor of enabling the service directly.
 systemctl disable --now agentic-firstboot.service 2>/dev/null || true

@@ -11,17 +11,27 @@ file.
 This repository builds a **mutable (traditional `dnf`-based) Fedora distro**
 with an agentic layer on top. The stack, from bottom to top, is:
 
-1. A KIWI NG-built Fedora base image (KDE Plasma desktop).
+1. A KIWI NG-built Fedora base image (KDE Plasma desktop, slimmed live ISO).
 2. [llama.cpp](https://github.com/ggml-org/llama.cpp) running as a **systemd
-   service** (`llama-server`) exposing an HTTP inference API on `127.0.0.1:8080`.
+   service** (`llama-server`) exposing an HTTP inference API on `127.0.0.1:9931`.
 3. [pi-agent](https://github.com/earendil-works/pi-coding-agent) as the interface
    to `llama.cpp`.
-4. A **custom KDE Plasma widget** as the GUI for `pi-agent`.
+4. A **custom KDE Plasma widget** (ksystemstats plugin) as the GUI for the
+   local inference stack.
 
 The base is a normal, fully-updatable Fedora image: it ships standard
 `/etc/yum.repos.d/` files pointing at Fedora's official mirrors, so after
 installation users run `sudo dnf upgrade` and receive updates straight from
 Fedora's infrastructure — no custom update server is hosted.
+
+**Important split:** the runtime half of the agentic stack (llama-server unit +
+sysconfig, launcher, model-populate, pi-config-sync, API-key generator,
+ksystemstats plugin, kwin-bridge, desktop shortcuts, snapper/zswap setup) does
+**not** live in this repo. It is packaged by the companion
+[`llamora-base`](https://github.com/BeefAndPoultry/llamora-base) RPM repo
+(as of llamora-base 0.1.1; see its `AGENTS.md`). This repo only builds the
+ISO and installs the **real llamora-base RPM from Copr** during the image
+build, so the runtime pieces arrive via the normal `dnf` upgrade path.
 
 ## How ISOs are built
 
@@ -53,6 +63,14 @@ is why Fedora's own Spin/Edition builds migrated to it (the older
       --output-dir=./outdir
   ```
 
+- The agentic live ISO profile is **`Llamora-Live`**, defined in
+  [`teams/agentic-kde.xml`](teams/agentic-kde.xml):
+
+  ```bash
+  sudo ./kiwi-build --kiwi-file=Llamora.kiwi --image-type=iso \
+      --image-profile=Llamora-Live --image-release=0 --output-dir=./outdir
+  ```
+
 ### CI / GitHub Actions
 
 GitHub runners run Ubuntu, so the build launches a **privileged**
@@ -75,14 +93,29 @@ single, extension-agnostic format are validated against that format no matter
 the file name: today only the `tmt/` folder, where every FMF definition is
 YAML even when a file is named e.g. `tiny-disk.xml`. It exits non-zero on any
 parse error, so a corrupted or half-edited config fails CI before a broken
-ISO is ever built. It runs on
-pull requests targeting `main`, on pushes to `main`, and manually via
-workflow dispatch — so every PR gets an ISO build before merge. The
-`build-iso` job declares `needs: validate-config`, so it waits for that job
-to finish and GitHub Actions skips it automatically if `validate-config` fails,
-preventing an expensive KIWI build from running on a malformed config. The actual
-GitHub Releases upload is gated behind `if: github.event_name == 'push'`, so a
-release is published only on pushes to `main` and never from a pull request.
+ISO is ever built. The `build-iso` job declares `needs: validate-config`, so it
+waits for that job and GitHub Actions skips it automatically if
+`validate-config` fails.
+
+The `build-iso` job then:
+
+1. Builds the **dummy** `llamora-base` RPM from [`dummy.spec`](dummy.spec)
+   (version `0.0.1`, no files, no scripts) with `rpmbuild -bb` and drops it at
+   `root/llamora-base-dummy.rpm` so KIWI copies it into the image.
+2. Runs `./kiwi-build` (see profile above).
+3. Verifies the ISO is < 2 GB and fails the job if not.
+4. Verifies required packages (e.g. `iwlwifi-mld-firmware`) are in the
+   generated `*.packages` manifest.
+5. Boots the ISO in QEMU (UEFI, serial console) and fails on `[FAILED]`
+   systemd units or a boot that never reaches the graphical target.
+6. Splits the ISO into ≤1.95 GB zip parts **only if** it exceeds 2 GB, and
+   uploads everything to a GitHub Release via `softprops/action-gh-release@v3`.
+
+Note on the release gate: the `if: github.event_name == 'push'` condition on the
+"Upload to GitHub Releases" step is **commented out** in `build.yml`, so a
+release is currently created for pull requests and pushes alike. Non-`main`
+pushes and PR builds are marked `prerelease: true`. Re-enabling the gate means
+uncommenting that line.
 
 ## Repository structure
 
@@ -90,22 +123,68 @@ release is published only on pushes to `main` and never from a pull request.
 ├── Llamora.kiwi            # Root image description; pulls in components + teams
 ├── config.sh              # Runs inside the image chroot after overlaying root/
 ├── kiwi-build             # Wrapper that calls `kiwi-ng` correctly
+├── dummy.spec             # Dummy llamora-base RPM (0.0.1 placeholder) — see below
 ├── components/
-│   ├── common.xml
-│   ├── boot.xml
-│   └── desktops/
-│       └── kde.xml        # KDE profile package list (add/remove packages here)
+│   ├── common.xml         # Upstream base/hardware profiles (BaseCommon, HardwareCommon)
+│   └── agentic.xml        # Agentic live profiles (HardwareMinimal, LiveInstallMinimal,
+│                          #   NetworkExtras, AgenticCommon, DesktopCommonMinimal) + ISO type
+├── teams/
+│   └── agentic-kde.xml    # Llamora-Live profile: KDE spin packages, trims, sensor stack
 ├── repositories/          # RPM repositories (mirrors, RPM Fusion, COPRs)
-├── teams/                 # Desktop-environment team/package groupings
-└── root/                  # Overlay directory; files copied verbatim into the image
-    ├── etc/
-    │   └── ...            # e.g. sysconfig, systemd unit files
-    ├── usr/share/kwin-scripts/
-    │   └── kwin-bridge/    # KWin MCP bridge script (issue #49, Phase 1)
-    └── usr/local/libexec/
-        ├── install-kwin-bridge.sh   # opt-in, post-install installer for kwin-bridge
-        └── ...            # llama-cpp-launcher.sh, pi-config-sync.py, ...
+├── root/                  # Overlay directory; files copied verbatim into the image
+│   ├── etc/fstab.script
+│   ├── etc/hostname
+│   ├── etc/anaconda/conf.d/99-agentic.conf    # Anaconda btrfs scheme + partitioning
+│   ├── etc/dracut.conf.d/99-erofs.conf
+│   ├── etc/skel/.config/kwinrulesrc           # Removed by the anaconda post-script
+│   ├── etc/systemd/system/agentic-firstboot.service
+│   ├── etc/xdg/PlasmaDiscoverUpdates          # Automatic/immediate updates system-wide
+│   ├── etc/xdg/autostart/agentic-firstboot-ui.desktop
+│   ├── usr/local/bin/agentic-firstboot-ui.sh  # zenity progress watcher
+│   ├── usr/local/libexec/agentic-firstboot.sh # Installed-system first-boot worker
+│   └── usr/share/anaconda/post-scripts/agentic.ks
+├── scripts/               # Config integrity checker + KIWI format generators
+├── tmt/                   # Upstream tmt plans (mostly inherited, not agentic-specific)
+├── Makefile               # e.g. `make generate-zuul-config`
+└── VARIANTS.md            # Supported image types/profiles
 ```
+
+## The dummy → real llamora-base handoff
+
+The image ships a **dummy** `llamora-base` RPM built from
+[`dummy.spec`](dummy.spec) — version `0.0.1`, empty `%files`, no scripts. Its
+only job is to occupy the package name so that the first `dnf upgrade` (which
+runs during the anaconda post-install and/or the installed-system first boot)
+replaces it with the **real** `llamora-base` from the Copr repo
+`beefandpoultry/llamora-base`.
+
+The wiring lives in [`config.sh`](config.sh) (tail of the script, which runs
+inside the chroot):
+
+```bash
+dnf install -y dnf-plugins-core dnf5-plugins
+# install dummy rpm for llamora-base
+dnf install --nogpgcheck -y /llamora-base-dummy.rpm
+rm -rf /llamora-base-dummy.rpm
+dnf copr enable -y beefandpoultry/llamora-base
+dnf clean all
+```
+
+It also installs the RPM Fusion release RPMs, appends
+`%include /usr/share/anaconda/post-scripts/agentic.ks` to anaconda's
+`interactive-defaults.ks` (so installed systems run the same post-install
+upgrade), logs the 100 largest packages to `/var/log/largest-packages.txt`, and
+enables `agentic-firstboot.service`.
+
+Consequences for contributors:
+
+- Anything the agentic layer needs at runtime (llama-server, pi config sync,
+  plugins, scripts) belongs in the **llamora-base** repo, not here. Changes to
+  the ISO alone should not touch those.
+- If you need a different dummy version or extra placeholder packages, edit
+  `dummy.spec` — but keep it empty and scriptless.
+- The dummy RPM is version-pinned at `0.0.1`; the real RPM from Copr is always
+  newer, which is what makes the upgrade replace it.
 
 ## Customizing an image
 
@@ -113,9 +192,11 @@ There are two main areas to customize, both committed via the PR workflow:
 
 ### 1. Package lists
 
-Edit Fedora's package XML — `components/desktops/kde.xml` (the KDE profile) and,
-where relevant, `Llamora.kiwi`'s `<packages type="image">` block — to add or
-remove RPM packages, group packages, and third-party repositories (RPM Fusion or
+Edit the package XML — [`teams/agentic-kde.xml`](teams/agentic-kde.xml) (the
+`Llamora-Live` profile: KDE spin packages and the agentic trims) and, where
+relevant, [`components/agentic.xml`](components/agentic.xml) (shared live-image
+profiles) or `Llamora.kiwi`'s `<packages type="image">` block — to add or remove
+RPM packages, group packages, and third-party repositories (RPM Fusion or
 COPRs). To pull llama.cpp into the image:
 
 ```xml
@@ -128,6 +209,10 @@ CPU-focused package:
 ```xml
 <repository type="rpm-md">https://copr.fedorainfracloud.org/coprs/sneed/llama-cpp-vulkan/repo/</repository>
 ```
+
+Note: the heavy `Requires` of the real `llamora-base` RPM (GPU firmware,
+wireless firmware, printing, media apps, `plasma-systemmonitor`, …) are pulled
+in **at first upgrade**, not baked into the ISO. The ISO itself stays slim.
 
 ### 2. System configs and scripts
 
@@ -143,233 +228,112 @@ CPU-focused package:
   Update KCM defaults to *Automatically* / *Immediately* instead of the
   manual/offline defaults. A user can still override it in
   `~/.config/PlasmaDiscoverUpdates`.
+- [`root/etc/anaconda/conf.d/99-agentic.conf`](root/etc/anaconda/conf.d/99-agentic.conf)
+  preselects the btrfs partitioning scheme (including a `/swap` subvolume used
+  by llamora-base's zswap setup); `root/etc/fstab.script` and
+  `root/etc/dracut.conf.d/99-erofs.conf` tune the live filesystem.
 
 ## The agentic stack in detail
 
-### systemd service — `llama-server`
+The full runtime stack is documented in the **llamora-base** repo's
+`AGENTS.md`. What lives in *this* repo is the ISO-side glue: the live ISO's
+first-boot orchestration, the anaconda post-install, and the PlasmaDiscover
+defaults.
 
-Unit file and environment go under `root/etc/systemd/system/` and
-`root/etc/sysconfig/`, so both live users and installed systems get it out of
-the box:
+### First boot on an installed system — `agentic-firstboot`
 
-`root/etc/sysconfig/llama-server`:
+[`root/etc/systemd/system/agentic-firstboot.service`](root/etc/systemd/system/agentic-firstboot.service)
+runs on installed systems only (`ConditionKernelCommandLine=!rd.live.image`),
+as a oneshot that waits for `network-online.target` (and `RestartSec=5min` so a
+failed run retries). It executes
+[`root/usr/local/libexec/agentic-firstboot.sh`](root/usr/local/libexec/agentic-firstboot.sh),
+which:
 
-```ini
-LLAMA_MODEL="/var/lib/llama-cpp/models/default.gguf"
-LLAMA_HOST="127.0.0.1"
-LLAMA_PORT="8080"
-LLAMA_ARGS="--ctx-size 4096"
-```
+1. Waits for network connectivity, then runs `dnf upgrade` — this is where the
+   dummy `llamora-base` is replaced by the **real** RPM from Copr, whose `%post`
+   then performs the first-time setup (snapper, zswap, API key, llama-server
+   enablement, pi config sync, desktop shortcuts — see llamora-base's
+   `AGENTS.md`).
+2. Writes progress atomically to `/run/agentic-firstboot-progress` via
+   `set_progress <percent> "message"` (temp file + `chmod` + `mv`), with an
+   `EXIT` trap removing the file so reboots never show a stale popup.
+3. Drops a completion marker at `/var/lib/agentic/firstboot-complete`.
 
-`root/etc/systemd/system/llama-server.service`:
-
-```ini
-[Unit]
-Description=llama.cpp HTTP Inference Server
-After=network-online.target
-Wants=network-online.target
-# Don't fail on first boot before a model is placed there
-ConditionPathExists=/var/lib/llama-cpp/models/default.gguf
-
-[Service]
-Type=simple
-DynamicUser=yes
-StateDirectory=llama-cpp
-EnvironmentFile=-/etc/sysconfig/llama-server
-ExecStart=/usr/bin/llama-server -m ${LLAMA_MODEL} --host ${LLAMA_HOST} --port ${LLAMA_PORT} ${LLAMA_ARGS}
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Notes:
-
-- `StateDirectory=llama-cpp` auto-creates `/var/lib/llama-cpp` with proper
-  permissions for `DynamicUser=yes`.
-- No `.gguf` model ships in the ISO (keeps it small); users download one into
-  `/var/lib/llama-cpp/models/`. The `ConditionPathExists` guard prevents the
-  service from failing on first boot.
-`LLAMA_ARGS` enables `--metrics` and `--slots`, so the Prometheus telemetry
-endpoint (`http://127.0.0.1:<LLAMA_PORT>/metrics`) and the slots API
-(`/slots`, `/slot`, `/batch`) are live. Both routes listen on loopback and are
-gated by the same API key that protects the inference server, so they are safe
-to expose system-wide. They exist for tooling such as plasma-systemmonitor
-(issue #41).
-
-A native C++ `ksystemstats` plugin publishes them as **native sensors** in
-plasma-systemmonitor — issue #41 is now implemented, not planned. The source
-lives in [`plugins/ksystemstats-llamacpp/`](plugins/ksystemstats-llamacpp/)
-(`llama_plugin.cpp`, `llama_plugin.h`, `metadata.json`, `CMakeLists.txt`). It
-reads `/slots` and `/metrics` **only** for the model currently `loaded` (it
-fetches `/models` first, finds the `loaded` entry's id, then queries the other
-two with `?model=<id>`) so it never triggers `--models-autoload` on a second
-GGUF in the preset. It obeys a zero-idle rule: from `update()` it returns
-immediately unless some sensor property is subscribed, so it never polls
-`llama-server` while no sensor is shown.
-
-The `.so` is built by GitHub Actions (in `.github/workflows/build.yml`, before
-`./kiwi-build`) and copied into the image overlay at
-`root/usr/lib64/qt6/plugins/ksystemstats/`; the plugin's build deps are
-installed as part of that step. `plasma-systemmonitor` + `ksystemstats` +
-`libksysguard*` are added to the `KDE-Agentic-Live` profile in
-[`teams/agentic-kde.xml`](teams/agentic-kde.xml) so the sensors are visible.
-See [`plugins/ksystemstats-llamacpp/README.md`](plugins/ksystemstats-llamacpp/README.md).
-
-### API key for the local LLM
-
-The llama.cpp inference server is protected by an API key so only clients
-presenting it can use the loopback HTTP API.
-
-- The key is generated during **first boot** (`agentic-firstboot.service`) by
-  running `generate_key.py` (`/usr/local/bin/generate_key.py`, which prints a
-  word-based key) and writing its output, world-readable, to
-  `/etc/llama-cpp/apikey`.
-- The launcher (`/usr/local/libexec/llama-cpp-launcher.sh`) passes the key to
-  `llama-server` via `--api-key-file /etc/llama-cpp/apikey` whenever the file
-  exists, so clients must send it (e.g. `Authorization: Bearer
-  $(cat /etc/llama-cpp/apikey)`). The flag is omitted if the key was never
-  generated, so the service still starts in that case.
-- The key is intentionally world-readable because the server only listens on
-  `127.0.0.1`. Users read it from `/etc/llama-cpp/apikey` to configure their
-  OpenAI-compatible clients (pi-agent, etc.). To rotate it:
-  `/usr/local/bin/generate_key.py > /etc/llama-cpp/apikey && chmod 644
-  /etc/llama-cpp/apikey`.
-
-### pi agent configuration
-
-[`pi-agent`](https://github.com/earendil-works/pi-coding-agent) (`pi`) is the
-interface to `llama.cpp`. It talks to the local server as an OpenAI-compatible
-client, so its configuration under `~/.pi/agent/` must always agree with the
-running stack.
-
-- **Installation** happens during **first boot** (`agentic-firstboot.service`):
-  the script installs `nodejs` and `nodejs-npm`, then runs
-  `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. The
-  `--ignore-scripts` flag skips the package's postinstall hooks, which do not
-  run cleanly inside first boot.
-- **Configuration** is generated by `/usr/local/libexec/pi-config-sync.py`,
-  which writes three files for a target user (defaults to `$HOME`, or every
-  existing home when run as root):
-  - `auth.json` — the API key (`/etc/llama-cpp/apikey`) and the base URL built
-    from `LLAMA_HOST`/`LLAMA_PORT` in `/etc/sysconfig/llama-server`.
-  - `models.json` — the provider/model catalog, with the model id and context
-    window taken from the active preset in `/var/lib/llama-cpp/models.ini`
-    (written by `llama-cpp-populate-models.py` at `llama-server` startup).
-  - `settings.json` — the default provider (`llama.cpp`), model, and thinking
-    level.
-- **When it runs:** first boot calls the script once for every existing user so
-  pi works the moment they log in; a KDE autostart entry
-  (`/usr/etc/xdg/autostart/pi-config-sync.desktop`, launched by
-  `/usr/local/bin/pi-config-sync.sh`) re-syncs each user's configs on every
-  login, picking up an API-key rotation or a newly chosen model preset. Any
-  missing source file degrades to safe defaults so it never blocks startup.
-
-### Web UI desktop shortcut
-
-The llama.cpp server serves its HTTP API on `127.0.0.1:9931` (the `LLAMA_PORT`
-value in `root/etc/sysconfig/llama-server`). A desktop shortcut that opens this
-URL in the default browser ships in the image:
-
-- `root/usr/share/applications/llama-cpp-webui.desktop` — registers the entry in
-  the application launcher for every user.
-- `root/etc/skel/Desktop/llama-cpp-webui.desktop` — lands the shortcut on each
-  user's Desktop (the live user and, after install, new users are seeded from
-  `/etc/skel`).
-
-The file is a freedesktop `Type=Link` entry with `URL=http://127.0.0.1:9931`, so
-a double-click opens the web UI in the default browser with no "allow
-execution" prompt. Point it at a different host/port by editing the `URL=` line
-if `LLAMA_HOST`/`LLAMA_PORT` change.
-
-### KDE Plasma widgets
-
-Install widgets system-wide with `kpackagetool6 -g` so they land in
-`/usr/share/plasma/plasmoids/` and are available to the live user and to any
-account created during installation. Put widget archives under `root/tmp/widgets/`
-and install them in `config.sh`:
-
-```bash
-# 1. Create the model directory for llama.cpp
-mkdir -p /var/lib/llama-cpp/models
-
-# 2. Enable the llama-server systemd service
-systemctl enable llama-server.service
-
-# 3. Install custom KDE Plasma widgets system-wide
-if [ -d /tmp/widgets ]; then
-    for widget in /tmp/widgets/*.plasmoid; do
-        [ -e "$widget" ] || continue
-        kpackagetool6 --global --type Plasma/Applet --install "$widget"
-    done
-    rm -rf /tmp/widgets
-fi
-```
+The same `agentic.ks` anaconda post-script (installed via the
+`%include` appended in `config.sh`) performs the equivalent upgrade during the
+installer's post-install phase.
 
 ### First-boot progress UI
 
-While `agentic-firstboot.service` runs its (slow) first-boot setup, a native
-KDE progress bar gives users live visibility. The root service and the user's
-graphical session are decoupled through an atomic status file in `/run/`:
+While `agentic-firstboot.service` runs its (slow) first-boot setup, a progress
+bar gives users live visibility. The root service and the user's graphical
+session are decoupled through the atomic status file in `/run/`:
 
-* **Producer** (`root/usr/local/libexec/agentic-firstboot.sh`):
-  `set_progress <percent> "message"` writes percentage (line 1) + message
-  (line 2) to `/run/agentic-firstboot-progress` (`0644`) via temp-file +
-  `chmod` + `mv`, and an `EXIT` trap removes the file so reboots never show a
-  stale popup. It is called before each major setup stage (5→100).
+* **Producer** (`root/usr/local/libexec/agentic-firstboot.sh`): writes
+  percentage (line 1) + message (line 2) to `/run/agentic-firstboot-progress`
+  (`0644`) via temp-file + `chmod` + `mv`. It is called before each major setup
+  stage (5→100).
 * **Watcher** (`root/usr/local/bin/agentic-firstboot-ui.sh`, `0755`):
   on KDE login it exits immediately if the status file is absent (~2 ms
-  overhead). Otherwise it opens `kdialog --progressbar` and polls the file via
-  `qdbus-qt6`, updating the bar/label every 0.5 s. Closing the window breaks the
-  loop cleanly without disturbing the producer.
+  overhead). Otherwise it opens a **zenity** progress window and polls the file
+  every 0.5 s, updating bar and label. Closing the window breaks the loop
+  cleanly without disturbing the producer.
 * **Autostart** (`root/etc/xdg/autostart/agentic-firstboot-ui.desktop`,
-  `0644`):
-  launches the watcher, `OnlyShowIn=KDE;`.
+  `0644`): launches the watcher, `OnlyShowIn=KDE;`.
 
 Using `/run/` (not `/tmp/`) avoids systemd `PrivateTmp` isolation and survives
 logouts, user switches and concurrent sessions, so logging out and back in
 mid-setup re-attaches to the active progress.
 
-### KWin MCP bridge (`kwin-bridge`, issue #49)
+### Where the llama-server pieces live (llamora-base)
 
-A **Phase 1 (KWin-side)** piece of the KWin MCP Server proposed in issue #49 —
-the installable KWin script half, paired conceptually with a Rust `desktop-mcp`
-daemon that owns the D-Bus service `org.fedora.Agentic.KWin`. Installed as a
-`KWin/Script` package under `root/usr/share/kwin-scripts/kwin-bridge/`
-(`metadata.json` + `contents/code/main.js`). The script serialises window state
-through KWin's `workspace` API and polls that service for queued window actions
-(a 100 ms `QTimer`, documented in the package README); every D-Bus call is
-wrapped in `try/catch` so the bridge is inert until the Rust daemon exists. It
-ships **opt-in only** — installed via the post-install helper
-`root/usr/local/libexec/install-kwin-bridge.sh` (which degrades gracefully when
-KDE tooling is missing) and is never auto-enabled at image-build time. The Rust
-daemon half, its RPM/systemd packaging and the polling-vs-event-driven decision
-remain open per issue #49.
+For reference, the pieces contributors used to find in this repo now live in
+the **llamora-base** repo and are installed by its RPM:
+
+- `llama-server.service` + `/etc/sysconfig/llama-server` (host `127.0.0.1`,
+  port **9931**, `LLAMA_PRESET=/var/lib/llama-cpp/models.ini`,
+  `LLAMA_ARGS="--metrics --slots --models-max 1"`; `DynamicUser=yes`,
+  `StateDirectory=llama-cpp`, `Nice=19`).
+- `llama-cpp-launcher.sh` — refuses to start without a populated
+  `models.ini`, adds `--api-key-file /etc/llama-cpp/apikey` when the key
+  exists, and `exec`s `llama-server` on loopback.
+- `llama-cpp-populate-models.py` — picks a model tier from detected RAM/VRAM
+  (with `/etc/llamora/models-override.conf` overrides) and writes
+  `/var/lib/llama-cpp/models.ini`; run as the service's `ExecStartPre`.
+- `pi-config-sync.py` — writes `~/.pi/agent/{auth,models,settings}.json` from
+  the apikey + sysconfig + models.ini; run as root via `ExecStartPre=+` and
+  re-run per KDE login via the `pi-config-sync.desktop` autostart entry
+  (`Exec=/usr/bin/python3 /usr/libexec/llamora/pi-config-sync.py`).
+- `generate_key.py` — the API key generator, installed to
+  `/usr/libexec/llamora/generate_key.py`; the key lands in
+  `/etc/llama-cpp/apikey` (world-readable; the server binds loopback only).
+- The `ksystemstats` native sensor plugin
+  (`plugins/ksystemstats-llamacpp/`, built by llamora-base's spec via CMake
+  into `/usr/lib64/qt6/plugins/ksystemstats/`) plus its
+  `llama-monitor.page` skeleton.
+- `kwin-bridge` (KWin/Script, issue #49) — installed to
+  `/usr/share/kwin-scripts/kwin-bridge/` but **opt-in** via
+  `install-kwin-bridge.sh`; never auto-enabled.
 
 ## Keeping the ISO under 2 GB
 
 GitHub Releases caps uploads at 2 GB per file. A default Fedora KDE live ISO
 exceeds this (≈2.5+ GB), so:
 
-- Strip heavy default apps (e.g. `libreoffice-*`, `kdepim-addons`, `kmail`,
-  `kontact`, `dragon`, `elisa-player`, `akregator`, `gwenview`) from the KDE
-  profile so users can install them later via `dnf` or Flatpak.
-- Swap `fedora-logos` for `generic-logos` (and `fedora-release` for
-  `generic-release` if needed) to comply with Fedora's remix/branding rules when
-  redistributing a modified ISO publicly.
-- Fail the CI build if the ISO ever exceeds GitHub's limit — add a check in
-  `.github/workflows/build.yml` after `./kiwi-build`:
-
-  ```bash
-  ISO_FILE=$(find ./outdir -name "*.iso" | head -n 1)
-  ISO_SIZE=$(stat -c%s "$ISO_FILE")
-  echo "Built ISO size: $((ISO_SIZE / 1024 / 1024)) MB"
-  if [ "$ISO_SIZE" -ge 2147483648 ]; then
-    echo "Error: ISO exceeds GitHub Releases 2GB limit!"
-    exit 1
-  fi
-  ```
+- The `Llamora-Live` profile trims heavy default apps from the KDE spin
+  (see the `<ignore>`/package list in [`teams/agentic-kde.xml`](teams/agentic-kde.xml))
+  and uses `generic-logos`.
+- `config.sh` removes a large share of `/usr/share`, `/usr/bin` and friends in
+  the chroot (see the long `find … -exec rm -rf` block), and `dnf clean all`
+  strips metadata so it doesn't add 100+ MB to the squashfs.
+- The CI **fails the build** if the ISO reaches 2 GB (`Verify ISO file size`
+  step), and otherwise splits it into ≤1.95 GB zip parts only when needed
+  (`Zip ISO into <2GB parts` step).
+- Note: several apps stripped from the ISO (`dragon`, `elisa-player`,
+  `hplip`, `gwenview`, `plasma-discover-offline-updates`, …) are pulled back in
+  by the real `llamora-base` RPM's `Requires` at first upgrade — that is by
+  design (ISO small, installed system complete), but be aware of the tension
+  when changing either list.
 
 ## Contribution workflow
 
@@ -382,9 +346,16 @@ exceeds this (≈2.5+ GB), so:
   make generate-zuul-config
   ```
 
+- Before pushing, run the same integrity check CI uses:
+
+  ```bash
+  python3 scripts/check_file_integrity.py
+  ```
+
 ## References
 
 - KIWI NG documentation: https://osinside.github.io/kiwi/
 - Upstream image descriptions: t2linux/fedora-kiwi-descriptions
 - Fedora package for llama.cpp: packages.fedoraproject.org/pkgs/llama-cpp/
 - Remix branding rules: Fedora Remix documentation
+- llamora-base RPM repo (runtime stack): https://github.com/BeefAndPoultry/llamora-base
