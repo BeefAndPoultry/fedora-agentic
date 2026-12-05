@@ -77,6 +77,7 @@
 
 		<package name="upower"/> <!-- to show battery level -->
 		<package name="nvidia-gpu-firmware"/> <!-- the system is painful to use without this -->
+		<package name="mesa-vulkan-drivers"/>
 
         <!-- Wireless firmware for a broad range of built-in and USB adapters. -->
 		<package name="atheros-firmware"/>
@@ -95,7 +96,6 @@
 		<package name="atmel-firmware"/>
 
         <!-- GPU firmware and drivers -->
-        <ignore name="mesa-vulkan-drivers"/>
         <ignore name="intel-gpu-firmware"/>
         <ignore name="amd-gpu-firmware"/>
 
