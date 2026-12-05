@@ -2,31 +2,11 @@
 
 %post --log=/var/log/agentic-post.log
 
-# 1. Configure Snapper for / (@root / root)
-if [ "$(findmnt -n -o FSTYPE /)" = "btrfs" ] && [ ! -f /etc/snapper/configs/root ]; then
-    snapper --no-dbus -c root create-config /
-    restorecon -Rv /.snapshots
-fi
+# Delete window rules for installer
+rm /etc/skel/.config/kwinrulesrc
 
-# 2. Configure Snapper for /home (@home / home)
-if [ "$(findmnt -n -o FSTYPE /home)" = "btrfs" ] && [ ! -f /etc/snapper/configs/home ]; then
-    snapper --no-dbus -c home create-config /home
-    snapper --no-dbus -c home set-config ALLOW_GROUPS=wheel
-    restorecon -Rv /home/.snapshots
-fi
+# TODO: script to install nvidia drivers, then install llamora-deps, then wait for driver compile to finish, then run upgrade llamora-core
 
-# 3. Enable automatic timeline and cleanup timers (NO --now inside chroot!)
-if [ -f /etc/snapper/configs/root ] || [ -f /etc/snapper/configs/home ]; then
-    systemctl enable snapper-timeline.timer snapper-cleanup.timer
-fi
-
-# 4. Take initial baseline snapshots
-if [ -f /etc/snapper/configs/root ]; then
-    snapper --no-dbus -c root create -d "Initial Llamora snapshot"
-fi
-
-if [ -f /etc/snapper/configs/home ]; then
-    snapper --no-dbus -c home create -d "Initial Llamora home snapshot"
-fi
+dnf upgrade -y --refresh || true
 
 %end

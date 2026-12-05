@@ -76,6 +76,10 @@
 		<package name="bcm283x-firmware" arch="aarch64"/>
 
 		<package name="upower"/> <!-- to show battery level -->
+		<package name="mesa-vulkan-drivers"/>
+		<package name="nvidia-gpu-firmware"/> <!-- the system is painful to use without this -->
+		<package name="intel-gpu-firmware"/>
+        <package name="amd-gpu-firmware"/>
 
         <!-- Wireless firmware for a broad range of built-in and USB adapters. -->
 		<package name="atheros-firmware"/>
@@ -92,12 +96,6 @@
 		<package name="realtek-firmware"/>
 		<package name="tiwilink-firmware"/>
 		<package name="atmel-firmware"/>
-
-        <!-- GPU firmware and drivers -->
-        <ignore name="mesa-vulkan-drivers"/>
-        <ignore name="intel-gpu-firmware"/>
-        <ignore name="amd-gpu-firmware"/>
-        <ignore name="nvidia-gpu-firmware"/>
 
         <!-- Smartcard and NFC support (opensc, PC/SC readers) -->
         <ignore name="opensc"/>
@@ -138,6 +136,9 @@
 		<package name="NetworkManager-config-connectivity-fedora"/>
 		<package name="wireless-regdb"/>
 		<package name="iw"/>
+		<package name="iwlwifi-mld-firmware"/>
+		<package name="iwlwifi-dvm-firmware"/>
+		<package name="iwlwifi-mvm-firmware"/>
 
 		<package name="dnsmasq"/>
 		<package name="iptables-nft"/>

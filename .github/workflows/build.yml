@@ -41,6 +41,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Build dummy llamora-base
+        run: |
+          dnf install -y rpm-build
+          rpmbuild -bb dummy.spec
+          cp ~/rpmbuild/RPMS/x86_64/llamora-base-*.rpm ./root/llamora-base-dummy.rpm
+      
       - name: Install KIWI and build dependencies
         run: |
           dnf install -y kiwi kiwi-systemdeps distribution-gpg-keys git zip
